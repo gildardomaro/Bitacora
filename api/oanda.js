@@ -37,7 +37,7 @@ const INSTRUMENTS = {
   }
 };
 
-const ALLOWED_TFS = new Set(["H4", "H1", "M30", "M15", "M5"]);
+const ALLOWED_TFS = new Set(["H4", "H1", "M30", "M15", "M5", "M1"]);
 const FLOW_CANDLE_COUNT = 95; // Unificado con oanda_market_radar.py (95 velas por TF)
 
 function analyzeCandlesTrend(candles) {

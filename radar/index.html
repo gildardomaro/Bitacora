@@ -661,6 +661,17 @@
         }
       };
       document.body.appendChild(s);
+      var p = document.createElement('script');
+      p.src = 'radar_pro_tools.js?v=' + v;
+      p.onerror = function () {
+        if (!this.dataset.fb) {
+          this.dataset.fb = '1';
+          var pfb = document.createElement('script');
+          pfb.src = '../radar_pro_tools.js?v=' + v;
+          document.body.appendChild(pfb);
+        }
+      };
+      document.body.appendChild(p);
     })();
   </script>
 </body>
