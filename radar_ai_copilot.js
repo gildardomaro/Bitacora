@@ -1531,7 +1531,7 @@
       if (smc.candles_by_tf && smc.candles_by_tf[tf] && smc.candles_by_tf[tf].length > 10) {
         return smc.candles_by_tf[tf];
       }
-      if (smc.candles_m15 && smc.candles_m15.length > 10) {
+      if (tf === "M15" && smc.candles_m15 && smc.candles_m15.length > 10) {
         return smc.candles_m15;
       }
     }
