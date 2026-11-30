@@ -1,5 +1,5 @@
 window.STATIC_DASHBOARD_DATA = {
-  "generated_at": "2026-11-30T23:39:38.061413Z",
+  "generated_at": "2026-11-30T23:44:38.250376Z",
   "account_pepperstone": {
     "terminal": "Pepperstone-01 (smart+IA y MARO)",
     "connected": true,
@@ -35675,7 +35675,7 @@ window.STATIC_DASHBOARD_DATA = {
       }
     }
   },
-  "last_sync": "2026-11-30 16:39:37",
+  "last_sync": "2026-11-30 16:44:38",
   "equity": {
     "real1000": {
       "initial_balance": 250.0,
@@ -37628,8 +37628,8 @@ window.STATIC_DASHBOARD_DATA = {
     }
   },
   "radar": {
-    "timestamp": "2026-11-30T23:39:37.894866Z",
-    "last_sync": "2026-11-30 16:39:37",
+    "timestamp": "2026-11-30T23:44:38.024528Z",
+    "last_sync": "2026-11-30 16:44:38",
     "assets": [
       {
         "symbol": "GBP/USD",
@@ -37637,10 +37637,10 @@ window.STATIC_DASHBOARD_DATA = {
         "name": "GBP/USD (Libra / Dólar)",
         "display": "GBP/USD",
         "icon": "💷",
-        "price": 1.30437,
-        "bid": 1.30409,
-        "ask": 1.30465,
-        "spread_pips": 5.6,
+        "price": 1.30423,
+        "bid": 1.30395,
+        "ask": 1.30452,
+        "spread_pips": 5.7,
         "bias": "BEARISH",
         "bias_desc": "SESGO INSTITUCIONAL VENTA",
         "prob_buy": 47,
@@ -37648,7 +37648,7 @@ window.STATIC_DASHBOARD_DATA = {
         "retail_sentiment": {
           "long_pct": 60.0,
           "short_pct": 40.0,
-          "longs_in_loss": 30.4,
+          "longs_in_loss": 30.3,
           "shorts_in_loss": 19.0,
           "summary": "Minoristas 60.0% Comprados vs 40.0% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
         },
@@ -37658,40 +37658,40 @@ window.STATIC_DASHBOARD_DATA = {
           "top_bsl": [
             {
               "price": 1.3065,
-              "density_pct": 0.22,
-              "dist_pips": 21.3,
+              "density_pct": 0.23,
+              "dist_pips": 22.7,
               "label": "Buy Stops / BSL"
             },
             {
               "price": 1.305,
-              "density_pct": 0.17,
-              "dist_pips": 6.3,
+              "density_pct": 0.18,
+              "dist_pips": 7.7,
               "label": "Buy Stops / BSL"
             },
             {
               "price": 1.3145,
               "density_pct": 0.17,
-              "dist_pips": 101.3,
+              "dist_pips": 102.7,
               "label": "Buy Stops / BSL"
             }
           ],
           "top_ssl": [
             {
               "price": 1.3,
-              "density_pct": 0.35,
-              "dist_pips": 43.7,
+              "density_pct": 0.34,
+              "dist_pips": 42.3,
               "label": "Sell Stops / SSL"
             },
             {
               "price": 1.301,
               "density_pct": 0.34,
-              "dist_pips": 33.7,
+              "dist_pips": 32.3,
               "label": "Sell Stops / SSL"
             },
             {
               "price": 1.3005,
-              "density_pct": 0.21,
-              "dist_pips": 38.7,
+              "density_pct": 0.22,
+              "dist_pips": 37.3,
               "label": "Sell Stops / SSL"
             }
           ],
@@ -37701,7 +37701,7 @@ window.STATIC_DASHBOARD_DATA = {
         "technical_smc": {
           "trend_h4": "BAJISTA 🔴",
           "trend_h1": "BAJISTA 🔴",
-          "trend_m30": "ALCISTA 🟢",
+          "trend_m30": "BAJISTA 🔴",
           "trend_m15": "ALCISTA 🟢",
           "trend_m5": "ALCISTA 🟢",
           "zone": "DESCUENTO 🟢 (Busca Compras)",
@@ -38370,9 +38370,9 @@ window.STATIC_DASHBOARD_DATA = {
             {
               "time": 1796081400,
               "open": 1.3042,
-              "high": 1.3044,
+              "high": 1.30441,
               "low": 1.3042,
-              "close": 1.30436
+              "close": 1.30423
             }
           ],
           "candles_by_tf": {
@@ -39040,7 +39040,7 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 1.30438,
                 "high": 1.30452,
                 "low": 1.30376,
-                "close": 1.30436
+                "close": 1.30423
               }
             ],
             "H1": [
@@ -39707,7 +39707,7 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 1.30424,
                 "high": 1.30441,
                 "low": 1.30408,
-                "close": 1.30436
+                "close": 1.30423
               }
             ],
             "M30": [
@@ -40372,9 +40372,9 @@ window.STATIC_DASHBOARD_DATA = {
               {
                 "time": 1796081400,
                 "open": 1.3042,
-                "high": 1.3044,
+                "high": 1.30441,
                 "low": 1.3042,
-                "close": 1.30436
+                "close": 1.30423
               }
             ],
             "M15": [
@@ -41039,19 +41039,12 @@ window.STATIC_DASHBOARD_DATA = {
               {
                 "time": 1796081400,
                 "open": 1.3042,
-                "high": 1.3044,
+                "high": 1.30441,
                 "low": 1.3042,
-                "close": 1.30436
+                "close": 1.30423
               }
             ],
             "M5": [
-              {
-                "time": 1796053500,
-                "open": 1.30282,
-                "high": 1.3031,
-                "low": 1.30227,
-                "close": 1.30228
-              },
               {
                 "time": 1796053800,
                 "open": 1.30227,
@@ -41708,45 +41701,17 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 1.30425,
                 "high": 1.3044,
                 "low": 1.30425,
-                "close": 1.30436
-              }
-            ],
-            "M1": [
-              {
-                "time": 1796076240,
-                "open": 1.30438,
-                "high": 1.30438,
-                "low": 1.30438,
                 "close": 1.30438
               },
               {
-                "time": 1796076300,
-                "open": 1.30434,
-                "high": 1.3044,
-                "low": 1.30414,
-                "close": 1.30421
-              },
-              {
-                "time": 1796076360,
-                "open": 1.3042,
-                "high": 1.30426,
-                "low": 1.30416,
-                "close": 1.30426
-              },
-              {
-                "time": 1796076420,
-                "open": 1.30434,
-                "high": 1.30434,
-                "low": 1.30412,
-                "close": 1.30412
-              },
-              {
-                "time": 1796076480,
-                "open": 1.30414,
-                "high": 1.30422,
-                "low": 1.30412,
-                "close": 1.30412
-              },
+                "time": 1796082000,
+                "open": 1.3044,
+                "high": 1.30441,
+                "low": 1.30422,
+                "close": 1.30423
+              }
+            ],
+            "M1": [
               {
                 "time": 1796076540,
                 "open": 1.30426,
@@ -42376,6 +42341,41 @@ window.STATIC_DASHBOARD_DATA = {
                 "high": 1.30438,
                 "low": 1.30436,
                 "close": 1.30438
+              },
+              {
+                "time": 1796082000,
+                "open": 1.3044,
+                "high": 1.30441,
+                "low": 1.3044,
+                "close": 1.3044
+              },
+              {
+                "time": 1796082060,
+                "open": 1.3044,
+                "high": 1.3044,
+                "low": 1.30434,
+                "close": 1.30436
+              },
+              {
+                "time": 1796082120,
+                "open": 1.30435,
+                "high": 1.30436,
+                "low": 1.30434,
+                "close": 1.30434
+              },
+              {
+                "time": 1796082180,
+                "open": 1.30434,
+                "high": 1.30434,
+                "low": 1.30429,
+                "close": 1.3043
+              },
+              {
+                "time": 1796082240,
+                "open": 1.3043,
+                "high": 1.3043,
+                "low": 1.30422,
+                "close": 1.30423
               }
             ]
           }
@@ -42387,61 +42387,61 @@ window.STATIC_DASHBOARD_DATA = {
         "name": "XAU/USD (Oro / Dólar)",
         "display": "XAU/USD (Oro)",
         "icon": "🥇",
-        "price": 3629.02,
-        "bid": 3628.18,
-        "ask": 3629.87,
-        "spread_pips": 169.0,
+        "price": 3626.96,
+        "bid": 3626.04,
+        "ask": 3627.88,
+        "spread_pips": 184.0,
         "bias": "BEARISH",
         "bias_desc": "SESGO INSTITUCIONAL VENTA",
         "prob_buy": 44,
         "prob_sell": 56,
         "retail_sentiment": {
-          "long_pct": 62.9,
-          "short_pct": 37.1,
-          "longs_in_loss": 33.2,
-          "shorts_in_loss": 14.4,
-          "summary": "Minoristas 62.9% Comprados vs 37.1% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
+          "long_pct": 62.7,
+          "short_pct": 37.3,
+          "longs_in_loss": 33.3,
+          "shorts_in_loss": 14.1,
+          "summary": "Minoristas 62.7% Comprados vs 37.3% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
         },
         "order_book": {
-          "order_long_pct": 61.9,
-          "order_short_pct": 38.1,
+          "order_long_pct": 62.1,
+          "order_short_pct": 37.9,
           "top_bsl": [
             {
               "price": 3665.5,
-              "density_pct": 0.88,
-              "dist_pips": 3648.0,
+              "density_pct": 0.87,
+              "dist_pips": 3854.0,
               "label": "Buy Stops / BSL"
             },
             {
               "price": 3666.0,
-              "density_pct": 0.5,
-              "dist_pips": 3698.0,
+              "density_pct": 0.49,
+              "dist_pips": 3904.0,
               "label": "Buy Stops / BSL"
             },
             {
               "price": 3704.0,
-              "density_pct": 0.45,
-              "dist_pips": 7498.0,
+              "density_pct": 0.47,
+              "dist_pips": 7704.0,
               "label": "Buy Stops / BSL"
             }
           ],
           "top_ssl": [
             {
               "price": 3611.0,
-              "density_pct": 0.36,
-              "dist_pips": 1802.0,
+              "density_pct": 0.38,
+              "dist_pips": 1596.0,
               "label": "Sell Stops / SSL"
             },
             {
               "price": 3560.0,
               "density_pct": 0.31,
-              "dist_pips": 6902.0,
+              "dist_pips": 6696.0,
               "label": "Sell Stops / SSL"
             },
             {
               "price": 3603.0,
               "density_pct": 0.31,
-              "dist_pips": 2602.0,
+              "dist_pips": 2396.0,
               "label": "Sell Stops / SSL"
             }
           ],
@@ -43122,7 +43122,7 @@ window.STATIC_DASHBOARD_DATA = {
               "open": 3629.39,
               "high": 3630.93,
               "low": 3624.51,
-              "close": 3628.96
+              "close": 3626.93
             }
           ],
           "candles_by_tf": {
@@ -43790,7 +43790,7 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 3628.68,
                 "high": 3636.07,
                 "low": 3624.51,
-                "close": 3628.97
+                "close": 3626.94
               }
             ],
             "H1": [
@@ -44457,7 +44457,7 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 3628.68,
                 "high": 3636.07,
                 "low": 3624.51,
-                "close": 3629.03
+                "close": 3626.93
               }
             ],
             "M30": [
@@ -45124,7 +45124,7 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 3629.39,
                 "high": 3630.93,
                 "low": 3624.51,
-                "close": 3628.97
+                "close": 3626.93
               }
             ],
             "M15": [
@@ -45791,17 +45791,10 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 3629.39,
                 "high": 3630.93,
                 "low": 3624.51,
-                "close": 3628.96
+                "close": 3626.93
               }
             ],
             "M5": [
-              {
-                "time": 1796049900,
-                "open": 3619.75,
-                "high": 3624.2,
-                "low": 3618.64,
-                "close": 3624.09
-              },
               {
                 "time": 1796050200,
                 "open": 3624.05,
@@ -46458,45 +46451,17 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 3626.07,
                 "high": 3630.93,
                 "low": 3624.51,
-                "close": 3628.96
+                "close": 3629.09
+              },
+              {
+                "time": 1796082000,
+                "open": 3629.11,
+                "high": 3630.01,
+                "low": 3626.91,
+                "close": 3626.93
               }
             ],
             "M1": [
-              {
-                "time": 1796072460,
-                "open": 3624.32,
-                "high": 3626.72,
-                "low": 3624.19,
-                "close": 3626.66
-              },
-              {
-                "time": 1796072520,
-                "open": 3626.7,
-                "high": 3626.99,
-                "low": 3625.59,
-                "close": 3625.64
-              },
-              {
-                "time": 1796072580,
-                "open": 3625.59,
-                "high": 3626.89,
-                "low": 3624.89,
-                "close": 3626.45
-              },
-              {
-                "time": 1796072640,
-                "open": 3626.39,
-                "high": 3627.22,
-                "low": 3626.06,
-                "close": 3626.06
-              },
-              {
-                "time": 1796072700,
-                "open": 3626.09,
-                "high": 3626.29,
-                "low": 3625.35,
-                "close": 3625.51
-              },
               {
                 "time": 1796072760,
                 "open": 3625.64,
@@ -47123,9 +47088,44 @@ window.STATIC_DASHBOARD_DATA = {
               {
                 "time": 1796081940,
                 "open": 3628.76,
-                "high": 3629.3,
+                "high": 3629.61,
                 "low": 3628.34,
-                "close": 3628.86
+                "close": 3629.09
+              },
+              {
+                "time": 1796082000,
+                "open": 3629.11,
+                "high": 3630.01,
+                "low": 3628.95,
+                "close": 3629.14
+              },
+              {
+                "time": 1796082060,
+                "open": 3629.09,
+                "high": 3629.47,
+                "low": 3628.27,
+                "close": 3628.92
+              },
+              {
+                "time": 1796082120,
+                "open": 3628.93,
+                "high": 3629.49,
+                "low": 3628.78,
+                "close": 3629.09
+              },
+              {
+                "time": 1796082180,
+                "open": 3629.14,
+                "high": 3629.28,
+                "low": 3627.28,
+                "close": 3627.43
+              },
+              {
+                "time": 1796082240,
+                "open": 3627.41,
+                "high": 3627.5,
+                "low": 3626.91,
+                "close": 3626.93
               }
             ]
           }
@@ -47137,10 +47137,10 @@ window.STATIC_DASHBOARD_DATA = {
         "name": "AUD/USD (Dólar Australiano)",
         "display": "AUD/USD",
         "icon": "🦘",
-        "price": 0.66156,
-        "bid": 0.66109,
-        "ask": 0.66202,
-        "spread_pips": 9.3,
+        "price": 0.66146,
+        "bid": 0.66099,
+        "ask": 0.66194,
+        "spread_pips": 9.5,
         "bias": "BEARISH",
         "bias_desc": "SESGO INSTITUCIONAL VENTA",
         "prob_buy": 43,
@@ -47148,50 +47148,50 @@ window.STATIC_DASHBOARD_DATA = {
         "retail_sentiment": {
           "long_pct": 64.0,
           "short_pct": 36.0,
-          "longs_in_loss": 32.7,
-          "shorts_in_loss": 17.9,
+          "longs_in_loss": 33.6,
+          "shorts_in_loss": 17.5,
           "summary": "Minoristas 64.0% Comprados vs 36.0% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
         },
         "order_book": {
-          "order_long_pct": 44.0,
-          "order_short_pct": 56.0,
+          "order_long_pct": 43.9,
+          "order_short_pct": 56.1,
           "top_bsl": [
             {
               "price": 0.663,
               "density_pct": 0.47,
-              "dist_pips": 14.4,
+              "dist_pips": 15.4,
               "label": "Buy Stops / BSL"
             },
             {
               "price": 0.6635,
-              "density_pct": 0.44,
-              "dist_pips": 19.4,
+              "density_pct": 0.42,
+              "dist_pips": 20.4,
               "label": "Buy Stops / BSL"
             },
             {
               "price": 0.668,
               "density_pct": 0.29,
-              "dist_pips": 64.4,
+              "dist_pips": 65.4,
               "label": "Buy Stops / BSL"
             }
           ],
           "top_ssl": [
             {
               "price": 0.6595,
-              "density_pct": 0.19,
-              "dist_pips": 20.6,
+              "density_pct": 0.18,
+              "dist_pips": 19.6,
               "label": "Sell Stops / SSL"
             },
             {
               "price": 0.66,
               "density_pct": 0.16,
-              "dist_pips": 15.6,
+              "dist_pips": 14.6,
               "label": "Sell Stops / SSL"
             },
             {
               "price": 0.659,
               "density_pct": 0.14,
-              "dist_pips": 25.6,
+              "dist_pips": 24.6,
               "label": "Sell Stops / SSL"
             }
           ],
@@ -47872,7 +47872,7 @@ window.STATIC_DASHBOARD_DATA = {
               "open": 0.6615,
               "high": 0.66168,
               "low": 0.66146,
-              "close": 0.66155
+              "close": 0.66146
             }
           ],
           "candles_by_tf": {
@@ -48540,7 +48540,7 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 0.66116,
                 "high": 0.66172,
                 "low": 0.66112,
-                "close": 0.66155
+                "close": 0.66146
               }
             ],
             "H1": [
@@ -49207,7 +49207,7 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 0.66116,
                 "high": 0.66172,
                 "low": 0.66116,
-                "close": 0.66155
+                "close": 0.66146
               }
             ],
             "M30": [
@@ -49874,7 +49874,7 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 0.6615,
                 "high": 0.66168,
                 "low": 0.66146,
-                "close": 0.66155
+                "close": 0.66146
               }
             ],
             "M15": [
@@ -50541,17 +50541,10 @@ window.STATIC_DASHBOARD_DATA = {
                 "open": 0.6615,
                 "high": 0.66168,
                 "low": 0.66146,
-                "close": 0.66155
+                "close": 0.66146
               }
             ],
             "M5": [
-              {
-                "time": 1796053500,
-                "open": 0.66039,
-                "high": 0.661,
-                "low": 0.66039,
-                "close": 0.6605
-              },
               {
                 "time": 1796053800,
                 "open": 0.66048,
@@ -51209,37 +51202,16 @@ window.STATIC_DASHBOARD_DATA = {
                 "high": 0.66168,
                 "low": 0.66148,
                 "close": 0.66155
+              },
+              {
+                "time": 1796082000,
+                "open": 0.66151,
+                "high": 0.66152,
+                "low": 0.66146,
+                "close": 0.66146
               }
             ],
             "M1": [
-              {
-                "time": 1796075040,
-                "open": 0.66126,
-                "high": 0.6613,
-                "low": 0.66126,
-                "close": 0.66128
-              },
-              {
-                "time": 1796075100,
-                "open": 0.66131,
-                "high": 0.66136,
-                "low": 0.66131,
-                "close": 0.66134
-              },
-              {
-                "time": 1796075160,
-                "open": 0.66132,
-                "high": 0.66132,
-                "low": 0.66127,
-                "close": 0.6613
-              },
-              {
-                "time": 1796075220,
-                "open": 0.66128,
-                "high": 0.66132,
-                "low": 0.66128,
-                "close": 0.66132
-              },
               {
                 "time": 1796075280,
                 "open": 0.66132,
@@ -51876,6 +51848,34 @@ window.STATIC_DASHBOARD_DATA = {
                 "high": 0.66156,
                 "low": 0.66155,
                 "close": 0.66155
+              },
+              {
+                "time": 1796082060,
+                "open": 0.66151,
+                "high": 0.66151,
+                "low": 0.6615,
+                "close": 0.6615
+              },
+              {
+                "time": 1796082120,
+                "open": 0.6615,
+                "high": 0.66151,
+                "low": 0.6615,
+                "close": 0.6615
+              },
+              {
+                "time": 1796082180,
+                "open": 0.66152,
+                "high": 0.66152,
+                "low": 0.6615,
+                "close": 0.6615
+              },
+              {
+                "time": 1796082240,
+                "open": 0.66149,
+                "high": 0.66149,
+                "low": 0.66146,
+                "close": 0.66146
               }
             ]
           }
