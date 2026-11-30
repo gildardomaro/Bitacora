@@ -895,6 +895,7 @@
               </div>
               <div class="cp-tv-toolbar">
                 <!-- Selector Temporalidad -->
+                <button class="cp-tf-btn" data-cp-tf="M1">M1</button>
                 <button class="cp-tf-btn" data-cp-tf="M5">M5</button>
                 <button class="cp-tf-btn active" data-cp-tf="M15">M15</button>
                 <button class="cp-tf-btn" data-cp-tf="M30">M30</button>
@@ -1560,6 +1561,19 @@
 
     chartCandles = cleanCandles;
     candleSeries.setData(cleanCandles);
+    window.MARO_RADAR_CHART = {
+      getChart: () => tvChart,
+      getCandleSeries: () => candleSeries,
+      getCandles: () => chartCandles,
+      getActiveInst: () => getActiveInst(),
+      getAssetKey: () => currentAssetKey,
+      getCurrentTf: () => currentTf,
+      selectAsset: (key) => selectAsset(key, false),
+      reloadCandles: () => loadChartCandles(currentTf, true)
+    };
+    window.dispatchEvent(new CustomEvent("radar:candles-updated", {
+      detail: { candles: cleanCandles, asset: currentAssetKey, tf: currentTf, inst: getActiveInst() }
+    }));
 
     const ema12 = [], ema26 = [];
     const k12 = 2 / 13, k26 = 2 / 27;
