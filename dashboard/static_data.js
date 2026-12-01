@@ -1,5 +1,5 @@
 window.STATIC_DASHBOARD_DATA = {
-  "generated_at": "2026-12-01T21:59:40.091705Z",
+  "generated_at": "2026-12-01T22:04:41.284714Z",
   "account_pepperstone": {
     "terminal": "Pepperstone-01 (smart+IA y MARO)",
     "connected": true,
@@ -35761,7 +35761,7 @@ window.STATIC_DASHBOARD_DATA = {
       }
     }
   },
-  "last_sync": "2026-12-01 14:59:39",
+  "last_sync": "2026-12-01 15:04:41",
   "equity": {
     "real1000": {
       "initial_balance": 250.0,
@@ -37714,8 +37714,8 @@ window.STATIC_DASHBOARD_DATA = {
     }
   },
   "radar": {
-    "timestamp": "2026-12-01T21:59:39.870129Z",
-    "last_sync": "2026-12-01 14:59:39",
+    "timestamp": "2026-12-01T22:04:41.130284Z",
+    "last_sync": "2026-12-01 15:04:41",
     "assets": [
       {
         "symbol": "GBP/USD",
@@ -37732,19 +37732,19 @@ window.STATIC_DASHBOARD_DATA = {
         "prob_buy": 44,
         "prob_sell": 56,
         "retail_sentiment": {
-          "long_pct": 59.5,
-          "short_pct": 40.5,
-          "longs_in_loss": 31.1,
+          "long_pct": 59.6,
+          "short_pct": 40.4,
+          "longs_in_loss": 31.2,
           "shorts_in_loss": 18.1,
-          "summary": "Minoristas 59.5% Comprados vs 40.5% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
+          "summary": "Minoristas 59.6% Comprados vs 40.4% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
         },
         "order_book": {
-          "order_long_pct": 48.8,
-          "order_short_pct": 51.2,
+          "order_long_pct": 48.6,
+          "order_short_pct": 51.4,
           "top_bsl": [
             {
               "price": 1.304,
-              "density_pct": 0.27,
+              "density_pct": 0.25,
               "dist_pips": 23.3,
               "label": "Buy Stops / BSL"
             },
@@ -37770,7 +37770,7 @@ window.STATIC_DASHBOARD_DATA = {
             },
             {
               "price": 1.3005,
-              "density_pct": 0.3,
+              "density_pct": 0.31,
               "dist_pips": 11.7,
               "label": "Sell Stops / SSL"
             },
@@ -42484,17 +42484,17 @@ window.STATIC_DASHBOARD_DATA = {
         "retail_sentiment": {
           "long_pct": 62.9,
           "short_pct": 37.1,
-          "longs_in_loss": 33.8,
-          "shorts_in_loss": 14.6,
+          "longs_in_loss": 33.7,
+          "shorts_in_loss": 14.7,
           "summary": "Minoristas 62.9% Comprados vs 37.1% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
         },
         "order_book": {
-          "order_long_pct": 62.5,
-          "order_short_pct": 37.5,
+          "order_long_pct": 61.6,
+          "order_short_pct": 38.4,
           "top_bsl": [
             {
               "price": 3701.0,
-              "density_pct": 0.35,
+              "density_pct": 0.34,
               "dist_pips": 9486.0,
               "label": "Buy Stops / BSL"
             },
@@ -42505,9 +42505,9 @@ window.STATIC_DASHBOARD_DATA = {
               "label": "Buy Stops / BSL"
             },
             {
-              "price": 3695.0,
-              "density_pct": 0.3,
-              "dist_pips": 8886.0,
+              "price": 3621.0,
+              "density_pct": 0.29,
+              "dist_pips": 1486.0,
               "label": "Buy Stops / BSL"
             }
           ],
@@ -42526,7 +42526,7 @@ window.STATIC_DASHBOARD_DATA = {
             },
             {
               "price": 3585.0,
-              "density_pct": 0.15,
+              "density_pct": 0.17,
               "dist_pips": 2114.0,
               "label": "Sell Stops / SSL"
             }
@@ -47235,12 +47235,12 @@ window.STATIC_DASHBOARD_DATA = {
           "long_pct": 64.1,
           "short_pct": 35.9,
           "longs_in_loss": 32.9,
-          "shorts_in_loss": 17.5,
+          "shorts_in_loss": 17.4,
           "summary": "Minoristas 64.1% Comprados vs 35.9% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
         },
         "order_book": {
-          "order_long_pct": 45.4,
-          "order_short_pct": 54.6,
+          "order_long_pct": 45.3,
+          "order_short_pct": 54.7,
           "top_bsl": [
             {
               "price": 0.668,
@@ -47249,25 +47249,19 @@ window.STATIC_DASHBOARD_DATA = {
               "label": "Buy Stops / BSL"
             },
             {
-              "price": 0.664,
-              "density_pct": 0.22,
-              "dist_pips": 16.1,
+              "price": 0.6665,
+              "density_pct": 0.2,
+              "dist_pips": 41.1,
               "label": "Buy Stops / BSL"
             },
             {
-              "price": 0.665,
-              "density_pct": 0.21,
-              "dist_pips": 26.1,
+              "price": 0.6635,
+              "density_pct": 0.19,
+              "dist_pips": 11.1,
               "label": "Buy Stops / BSL"
             }
           ],
           "top_ssl": [
-            {
-              "price": 0.6615,
-              "density_pct": 0.21,
-              "dist_pips": 8.9,
-              "label": "Sell Stops / SSL"
-            },
             {
               "price": 0.661,
               "density_pct": 0.2,
@@ -47275,14 +47269,20 @@ window.STATIC_DASHBOARD_DATA = {
               "label": "Sell Stops / SSL"
             },
             {
-              "price": 0.662,
-              "density_pct": 0.15,
-              "dist_pips": 3.9,
+              "price": 0.6615,
+              "density_pct": 0.2,
+              "dist_pips": 8.9,
+              "label": "Sell Stops / SSL"
+            },
+            {
+              "price": 0.65,
+              "density_pct": 0.12,
+              "dist_pips": 123.9,
               "label": "Sell Stops / SSL"
             }
           ],
           "bsl_target": 0.668,
-          "ssl_target": 0.6615
+          "ssl_target": 0.661
         },
         "technical_smc": {
           "trend_h4": "BAJISTA 🔴",
