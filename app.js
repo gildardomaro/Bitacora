@@ -747,20 +747,80 @@ function startDashboard() {
     renderTradesTable(trades);
   }
 
+  const TRADE_NOTES_KEY = 'maro_bitacora_trade_notes_v1';
+  let tradeNotesCache = {};
+  try {
+    tradeNotesCache = JSON.parse(localStorage.getItem(TRADE_NOTES_KEY) || '{}') || {};
+  } catch (_) {
+    tradeNotesCache = {};
+  }
+
+  function getTradeNoteKey(t) {
+    if (t && t.ticket) return `tk_${t.ticket}`;
+    return `tr_${t.account || 'GEN'}_${t.time || ''}_${t.symbol || ''}_${t.type || ''}_${Number(t.profit || 0).toFixed(2)}`;
+  }
+
+  function escapeAttr(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  async function loadServerTradeNotes() {
+    if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') return;
+    try {
+      const resp = await fetch('/api/notes', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.success && data.notes && typeof data.notes === 'object') {
+        tradeNotesCache = Object.assign({}, data.notes, tradeNotesCache);
+        localStorage.setItem(TRADE_NOTES_KEY, JSON.stringify(tradeNotesCache));
+        if (state.allTrades && state.allTrades.length) renderTradesTable(state.allTrades);
+      }
+    } catch (_) {}
+  }
+
+  async function saveTradeNote(key, text, statusEl) {
+    const clean = String(text || '').trim();
+    if (clean) tradeNotesCache[key] = clean;
+    else delete tradeNotesCache[key];
+    try {
+      localStorage.setItem(TRADE_NOTES_KEY, JSON.stringify(tradeNotesCache));
+    } catch (_) {}
+
+    if (statusEl) {
+      statusEl.textContent = '✓';
+      statusEl.style.opacity = '1';
+      setTimeout(() => { statusEl.style.opacity = '0'; }, 1400);
+    }
+
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      try {
+        await fetch('/api/notes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key, note: clean })
+        });
+      } catch (_) {}
+    }
+  }
+
+  loadServerTradeNotes();
+
   function renderTradesTable(trades) {
     if (!trades || trades.length === 0) {
-      dom.tradesTableBody.innerHTML = '<tr><td colspan="9" class="text-center" style="padding:24px; color:var(--text-muted);">No se encontraron operaciones registradas</td></tr>';
+      dom.tradesTableBody.innerHTML = '<tr><td colspan="10" class="text-center" style="padding:24px; color:var(--text-muted);">No se encontraron operaciones registradas</td></tr>';
       return;
     }
 
     const filterText = (dom.tradeSearchInput ? dom.tradeSearchInput.value : '').toLowerCase();
-    const filtered = trades.filter(t => 
-      (t.result && t.result.toLowerCase().includes(filterText)) ||
-      (t.time && t.time.toLowerCase().includes(filterText)) ||
-      (t.symbol && t.symbol.toLowerCase().includes(filterText)) ||
-      (t.account && t.account.toLowerCase().includes(filterText)) ||
-      (t.strategy && t.strategy.toLowerCase().includes(filterText))
-    );
+    const filtered = trades.filter(t => {
+      const noteTxt = (tradeNotesCache[getTradeNoteKey(t)] || '').toLowerCase();
+      return (t.result && t.result.toLowerCase().includes(filterText)) ||
+        (t.time && t.time.toLowerCase().includes(filterText)) ||
+        (t.symbol && t.symbol.toLowerCase().includes(filterText)) ||
+        (t.account && t.account.toLowerCase().includes(filterText)) ||
+        (t.strategy && t.strategy.toLowerCase().includes(filterText)) ||
+        noteTxt.includes(filterText);
+    });
 
     dom.tradesTableBody.innerHTML = '';
     const displayList = filtered.slice(-200).reverse();
@@ -768,6 +828,8 @@ function startDashboard() {
     displayList.forEach(t => {
       const isWin = t.result === 'WIN' || (t.profit && t.profit > 0);
       const isBuy = (t.type || 'BUY').toUpperCase() === 'BUY';
+      const noteKey = getTradeNoteKey(t);
+      const savedNote = tradeNotesCache[noteKey] || '';
       
       let accBadge = `<span class="badge" style="background:rgba(255, 171, 0, 0.15); color:#FFAB00; border:1px solid rgba(255,171,0,0.4);">${t.account || 'GENERAL'}</span>`;
       if (t.account === 'REAL1000' || t.account === 'PEPPERSTONE') {
@@ -789,7 +851,27 @@ function startDashboard() {
         <td class="${isWin ? 'green' : 'red'}" style="font-weight:600;">${t.profit >= 0 ? '+' : ''}$${(t.profit || 0).toFixed(2)}</td>
         <td><strong>$${(t.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></td>
         <td><small style="color:var(--text-muted); font-size:11px;">${t.strategy || 'BITACORA REAL'}</small></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <input type="text" class="trade-note-input" data-note-key="${escapeAttr(noteKey)}" value="${escapeAttr(savedNote)}" placeholder="Agregar nota..." style="width:100%;min-width:170px;background:rgba(15,23,42,0.65);color:#f1f5f9;border:1px solid ${savedNote ? 'rgba(0,229,255,0.45)' : 'rgba(255,255,255,0.12)'};border-radius:6px;padding:4px 8px;font-size:11px;font-family:inherit;outline:none;" />
+            <span class="trade-note-saved" style="color:#00e676;font-size:12px;font-weight:700;opacity:0;transition:opacity .25s;">✓</span>
+          </div>
+        </td>
       `;
+      const noteInp = tr.querySelector('.trade-note-input');
+      const savedIcon = tr.querySelector('.trade-note-saved');
+      if (noteInp) {
+        noteInp.addEventListener('blur', () => {
+          noteInp.style.borderColor = noteInp.value.trim() ? 'rgba(0,229,255,0.45)' : 'rgba(255,255,255,0.12)';
+          saveTradeNote(noteKey, noteInp.value, savedIcon);
+        });
+        noteInp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            noteInp.blur();
+          }
+        });
+      }
       dom.tradesTableBody.appendChild(tr);
     });
   }
