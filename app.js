@@ -748,11 +748,18 @@ function startDashboard() {
   }
 
   const TRADE_NOTES_KEY = 'maro_bitacora_trade_notes_v1';
+  const TRADE_NOTE_HEIGHTS_KEY = 'maro_bitacora_trade_note_heights_v1';
   let tradeNotesCache = {};
+  let tradeNoteHeights = {};
   try {
     tradeNotesCache = JSON.parse(localStorage.getItem(TRADE_NOTES_KEY) || '{}') || {};
   } catch (_) {
     tradeNotesCache = {};
+  }
+  try {
+    tradeNoteHeights = JSON.parse(localStorage.getItem(TRADE_NOTE_HEIGHTS_KEY) || '{}') || {};
+  } catch (_) {
+    tradeNoteHeights = {};
   }
 
   function getTradeNoteKey(t) {
@@ -801,6 +808,15 @@ function startDashboard() {
         });
       } catch (_) {}
     }
+  }
+
+  function saveTradeNoteHeight(key, height) {
+    const h = Math.min(420, Math.max(30, Math.round(Number(height) || 0)));
+    if (!h) return;
+    tradeNoteHeights[key] = h;
+    try {
+      localStorage.setItem(TRADE_NOTE_HEIGHTS_KEY, JSON.stringify(tradeNoteHeights));
+    } catch (_) {}
   }
 
   loadServerTradeNotes();
@@ -852,8 +868,8 @@ function startDashboard() {
         <td><strong>$${(t.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></td>
         <td><small style="color:var(--text-muted); font-size:11px;">${t.strategy || 'BITACORA REAL'}</small></td>
         <td>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <input type="text" class="trade-note-input" data-note-key="${escapeAttr(noteKey)}" value="${escapeAttr(savedNote)}" placeholder="Agregar nota..." style="width:100%;min-width:170px;background:rgba(15,23,42,0.65);color:#f1f5f9;border:1px solid ${savedNote ? 'rgba(0,229,255,0.45)' : 'rgba(255,255,255,0.12)'};border-radius:6px;padding:4px 8px;font-size:11px;font-family:inherit;outline:none;" />
+          <div style="display:flex;align-items:flex-start;gap:5px;">
+            <textarea class="trade-note-input" data-note-key="${escapeAttr(noteKey)}" rows="1" placeholder="Agregar nota..." title="Arrastra la esquina inferior derecha para cambiar el tamaño" style="border-color:${savedNote ? 'rgba(0,229,255,0.45)' : 'rgba(255,255,255,0.12)'};">${escapeAttr(savedNote)}</textarea>
             <span class="trade-note-saved" style="color:#00e676;font-size:12px;font-weight:700;opacity:0;transition:opacity .25s;">✓</span>
           </div>
         </td>
@@ -861,12 +877,20 @@ function startDashboard() {
       const noteInp = tr.querySelector('.trade-note-input');
       const savedIcon = tr.querySelector('.trade-note-saved');
       if (noteInp) {
+        const savedHeight = tradeNoteHeights[noteKey];
+        if (savedHeight) noteInp.style.height = savedHeight + 'px';
+
         noteInp.addEventListener('blur', () => {
           noteInp.style.borderColor = noteInp.value.trim() ? 'rgba(0,229,255,0.45)' : 'rgba(255,255,255,0.12)';
+          saveTradeNoteHeight(noteKey, noteInp.offsetHeight);
           saveTradeNote(noteKey, noteInp.value, savedIcon);
         });
+        noteInp.addEventListener('mouseup', () => {
+          saveTradeNoteHeight(noteKey, noteInp.offsetHeight);
+        });
         noteInp.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Enter') {
+          // Enter guarda y sale; Shift+Enter agrega un salto de línea
+          if (ev.key === 'Enter' && !ev.shiftKey) {
             ev.preventDefault();
             noteInp.blur();
           }
