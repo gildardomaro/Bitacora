@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bitácora 2.0 · MARO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="preview.css">
+</head>
+
+<body>
+  <div class="app">
+    <!-- ============================ RAIL ============================ -->
+    <aside class="rail" id="rail">
+      <div class="rail-brand">
+        <div class="rail-logo">M</div>
+        <div class="rail-brand-text">
+          <strong>MARO</strong>
+          <span>Bitácora 2.0</span>
+        </div>
+      </div>
+
+      <nav class="rail-nav" id="railNav">
+        <button class="rail-item active" data-view="resumen">
+          <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
+          <span>Resumen</span>
+        </button>
+        <button class="rail-item" data-view="curva">
+          <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8v5h-2V9.4l-6 6-4-4L4 16.4 3 17z" /></svg>
+          <span>Curva</span>
+        </button>
+        <button class="rail-item" data-view="operaciones">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v2H4V5zm0 6h16v2H4v-2zm0 6h10v2H4v-2z" /></svg>
+          <span>Operaciones</span>
+        </button>
+        <button class="rail-item" data-view="riesgo">
+          <svg viewBox="0 0 24 24"><path d="M12 2l9 4v6c0 5-3.8 9.3-9 10-5.2-.7-9-5-9-10V6l9-4zm0 4.2L5 9v3c0 3.9 2.8 7.2 7 7.9 4.2-.7 7-4 7-7.9V9l-7-2.8z" /></svg>
+          <span>Riesgo</span>
+        </button>
+        <button class="rail-item" data-view="radar">
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10h-2a8 8 0 1 1-8-8V2zm0 4a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4V6zm0 4a2 2 0 1 0 2 2h-2v-2z" /></svg>
+          <span>Radar</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="rail-net"><i></i> MT5 en línea</div>
+        <div class="rail-sync" id="railSync">…</div>
+      </div>
+    </aside>
+
+    <!-- ============================ SHELL ============================ -->
+    <div class="shell">
+      <header class="topbar">
+        <div class="crumbs">
+          <span class="crumb-root">Bitácora</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-now" id="crumbNow">Resumen</span>
+        </div>
+
+        <button class="cmd-btn" id="cmdBtn">
+          <svg viewBox="0 0 24 24"><path d="M10 18a8 8 0 1 1 5.3-2L21 21.7 19.6 23l-5.7-5.7A8 8 0 0 1 10 18zm0-2a6 6 0 1 0 0-12 6 6 0 0 0 0 12z" /></svg>
+          <span>Buscar operación, mes, ticket…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+
+        <div class="top-actions">
+          <span class="live-pill"><i></i> Datos al día</span>
+          <select class="acc-select" id="accSelect">
+            <option value="PEPPERSTONE">MARO · Pepperstone</option>
+            <option value="ALL">Todas las cuentas</option>
+          </select>
+          <span class="badge-preview" title="Vista de prueba, no publicada">PREVIEW</span>
+        </div>
+      </header>
+
+      <main class="main" id="main">
+        <!-- KPIs -->
+        <section class="kpis" id="kpis"></section>
+
+        <!-- Alertas -->
+        <section class="row alerts-row">
+          <ul class="alerts" id="alerts"></ul>
+        </section>
+
+        <!-- Fila: curva + rendimiento mensual -->
+        <section class="row row-chart">
+          <div class="card chart-card" id="cardCurva">
+            <header class="card-head">
+              <div>
+                <h2>Curva de capital</h2>
+                <p>Balance acumulado · marcadores en las 30 operaciones de mayor impacto</p>
+              </div>
+              <div class="seg" id="curveRange">
+                <button class="on" data-days="0">Todo</button>
+                <button data-days="90">90 días</button>
+                <button data-days="30">30 días</button>
+              </div>
+            </header>
+            <div class="chart-wrap" id="equityChart"></div>
+            <div class="chart-legend">
+              <span><i class="dot cyan"></i>Balance</span>
+              <span><i class="dot green"></i>Ganancia</span>
+              <span><i class="dot red"></i>Pérdida</span>
+            </div>
+          </div>
+
+          <div class="card monthly-card">
+            <header class="card-head">
+              <div>
+                <h2>Rendimiento mensual</h2>
+                <p>% sobre capital · febrero a la fecha</p>
+              </div>
+            </header>
+            <div class="months" id="months"></div>
+            <div class="months-foot" id="monthsFoot"></div>
+          </div>
+        </section>
+
+        <!-- Fila: heatmap + desglose -->
+        <section class="row row-mid">
+          <div class="card heat-card" id="cardRiesgo">
+            <header class="card-head">
+              <div>
+                <h2>Mapa de resultados</h2>
+                <p>P&amp;L por día · clic para filtrar la tabla</p>
+              </div>
+              <div class="heat-legend">
+                <span>−</span><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>+</span>
+              </div>
+            </header>
+            <div class="heat" id="heat"></div>
+          </div>
+
+          <div class="card break-card">
+            <header class="card-head">
+              <div>
+                <h2>Dónde ganas y pierdes</h2>
+                <p>Profit por estrategia y día de la semana</p>
+              </div>
+            </header>
+            <div class="break" id="breakdown"></div>
+          </div>
+        </section>
+
+        <!-- Tabla -->
+        <section class="row">
+          <div class="card table-card" id="cardOperaciones">
+            <header class="card-head table-head">
+              <div>
+                <h2>Operaciones</h2>
+                <p id="tableSub">484 registros</p>
+              </div>
+              <div class="table-tools">
+                <div class="seg" id="resultFilter">
+                  <button class="on" data-result="ALL">Todas</button>
+                  <button data-result="WIN">Ganadas</button>
+                  <button data-result="LOSS">Perdidas</button>
+                </div>
+                <input class="table-search" id="tableSearch" placeholder="Filtrar…" autocomplete="off">
+                <button class="ghost-btn" id="clearFilters" title="Quitar filtros">Limpiar</button>
+              </div>
+            </header>
+            <div class="table-scroll">
+              <table class="trades">
+                <thead>
+                  <tr>
+                    <th data-sort="time">Fecha</th>
+                    <th data-sort="ticket">Ticket</th>
+                    <th data-sort="symbol">Símbolo</th>
+                    <th>Tipo</th>
+                    <th data-sort="lot">Lote</th>
+                    <th>Resultado</th>
+                    <th data-sort="profit" class="num">P&amp;L</th>
+                    <th data-sort="strategy">Estrategia</th>
+                    <th>Nota</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+            <footer class="table-foot">
+              <span id="pageInfo"></span>
+              <div class="pager">
+                <button id="prevPage">‹</button>
+                <button id="nextPage">›</button>
+              </div>
+            </footer>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ============================ COPILOTO ============================ -->
+    <aside class="copilot" id="copilot" aria-hidden="true">
+      <header class="co-head">
+        <div class="co-brand">
+          <div class="co-ava">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <rect width="60" height="60" fill="#0a1524" />
+              <path d="M30 11c-11 0-17 8-17 19v19h34V30c0-11-6-19-17-19z" fill="#16294a" />
+              <circle cx="30" cy="27" r="13" fill="#f3c39c" />
+              <path d="M17 26c0-10 6-16 13-16s13 6 13 16c-3-6-8-9-13-9s-10 3-13 9z" fill="#20395c" />
+              <circle cx="25" cy="28" r="1.7" fill="#0a1524" />
+              <circle cx="35" cy="28" r="1.7" fill="#0a1524" />
+              <path d="M26 34q4 3 8 0" stroke="#b4576a" stroke-width="1.6" fill="none" stroke-linecap="round" />
+              <path d="M13 33c0-5 0-9 2-12" stroke="#2a4a72" stroke-width="3" fill="none" stroke-linecap="round" />
+              <circle cx="14" cy="36" r="2" fill="#00e5ff" />
+            </svg>
+          </div>
+          <div>
+            <strong>Aura</strong>
+            <small id="coStatus">conectando…</small>
+          </div>
+        </div>
+        <div class="co-head-actions">
+          <button class="co-voice on" id="voiceBtn" title="Voz activada · clic para silenciar" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" />
+              <path class="wave" d="M16 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              <path class="wave" d="M18.4 6a8.6 8.6 0 0 1 0 12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              <path class="slash" d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span id="voiceLabel">Voz ON</span>
+          </button>
+          <button class="co-close" id="coToggle" title="Cerrar">✕</button>
+        </div>
+      </header>
+
+      <div class="co-ctx" id="coCtx"></div>
+      <div class="co-msgs" id="coMsgs"></div>
+
+      <form class="co-form" id="coForm">
+        <textarea id="coInput" rows="1" placeholder="Pregunta sobre tus operaciones…"></textarea>
+        <button type="submit" id="coSend" title="Enviar">➤</button>
+      </form>
+      <footer class="co-foot">
+        <div class="co-mode" id="coMode">
+          <button type="button" data-mode="fast" class="on">⚡ Rápido</button>
+          <button type="button" data-mode="deep">🧠 Profundo</button>
+        </div>
+        <span>Enter envía</span>
+      </footer>
+    </aside>
+
+    <!-- ============================ AURA ============================ -->
+    <div class="aura" id="aura">
+      <div class="aura-bubble" id="auraBubble" role="button" tabindex="0">
+        <strong><i></i> Aura</strong>
+        <p>Tu copiloto del Radar. Pregúntame por tus operaciones, tus notas o el mes que quieras.</p>
+        <em>Toca para hablar conmigo →</em>
+      </div>
+
+      <button class="aura-btn" id="auraBtn" aria-label="Hablar con Aura" title="Hablar con Aura">
+        <span class="aura-dots"><i></i><i></i><i></i></span>
+        <svg class="aura-fig" viewBox="0 0 200 260" role="img" aria-label="Aura, asistente virtual">
+          <defs>
+            <linearGradient id="aSkin" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffe3c8" />
+              <stop offset="55%" stop-color="#f4c39c" />
+              <stop offset="100%" stop-color="#e0a075" />
+            </linearGradient>
+            <linearGradient id="aHair" x1="0" y1="0" x2="0.4" y2="1">
+              <stop offset="0%" stop-color="#26436d" />
+              <stop offset="55%" stop-color="#132647" />
+              <stop offset="100%" stop-color="#0a1426" />
+            </linearGradient>
+            <linearGradient id="aCoat" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1a2a44" />
+              <stop offset="100%" stop-color="#070d18" />
+            </linearGradient>
+            <radialGradient id="aGlow">
+              <stop offset="0%" stop-color="rgba(0,229,255,.55)" />
+              <stop offset="100%" stop-color="rgba(0,229,255,0)" />
+            </radialGradient>
+            <linearGradient id="aFadeG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="58%" stop-color="#fff" />
+              <stop offset="100%" stop-color="#000" />
+            </linearGradient>
+            <mask id="aFade">
+              <rect x="0" y="0" width="200" height="260" fill="url(#aFadeG)" />
+            </mask>
+          </defs>
+
+          <ellipse class="aura-glow" cx="100" cy="247" rx="56" ry="12" fill="url(#aGlow)" />
+          <ellipse cx="100" cy="248" rx="40" ry="5.5" fill="none" stroke="rgba(0,229,255,.5)" stroke-width="1.2" />
+
+          <g mask="url(#aFade)">
+            <!-- cabello detrás -->
+            <path d="M58 94c0-35 18-56 42-56s42 21 42 56v56c0 13-6 23-14 27l-5-48c-6 7-14 11-23 11s-17-4-23-11l-5 48c-8-4-14-14-14-27z" fill="url(#aHair)" />
+            <!-- cuello -->
+            <path d="M89 136h22v21c0 7-22 7-22 0z" fill="#e9b083" />
+            <ellipse cx="100" cy="156" rx="12" ry="5" fill="rgba(150,80,50,.25)" />
+            <!-- torso -->
+            <path d="M50 262c0-40 7-69 18-80 8-8 20-12 32-12s24 4 32 12c11 11 18 40 18 80z" fill="url(#aCoat)" />
+            <!-- camisa -->
+            <path d="M87 172l13 19 13-19c-4-3-8-4-13-4s-9 1-13 4z" fill="#0e2f3f" />
+            <path d="M87 172l13 19-6 9-11-23z" fill="#20395c" />
+            <path d="M113 172l-13 19 6 9 11-23z" fill="#20395c" />
+            <path d="M100 191l-2 10 2 8 2-8z" fill="rgba(0,229,255,.55)" />
+            <!-- solapas con luz -->
+            <path d="M64 262c0-32 4-56 13-69" stroke="rgba(0,229,255,.4)" stroke-width="1.4" fill="none" />
+            <path d="M136 262c0-32-4-56-13-69" stroke="rgba(0,229,255,.18)" stroke-width="1.4" fill="none" />
+          </g>
+
+          <!-- orejas -->
+          <ellipse cx="68" cy="108" rx="5" ry="8" fill="#e7ac80" />
+          <ellipse cx="132" cy="108" rx="5" ry="8" fill="#e0a075" />
+          <!-- rostro -->
+          <ellipse cx="100" cy="103" rx="29.5" ry="36" fill="url(#aSkin)" />
+          <ellipse cx="100" cy="132" rx="13" ry="6" fill="rgba(200,120,90,.18)" />
+          <!-- mejillas -->
+          <ellipse cx="79" cy="116" rx="6" ry="3" fill="#ff9c8a" opacity=".22" />
+          <ellipse cx="121" cy="116" rx="6" ry="3" fill="#ff9c8a" opacity=".22" />
+          <!-- cejas -->
+          <path d="M78 93q7-4 14-1" stroke="#3b2a2c" stroke-width="1.9" fill="none" stroke-linecap="round" />
+          <path d="M108 92q7-3 14 1" stroke="#3b2a2c" stroke-width="1.9" fill="none" stroke-linecap="round" />
+          <!-- ojos -->
+          <g class="aura-eye">
+            <ellipse cx="85" cy="103" rx="6.6" ry="4.3" fill="#fff7f0" />
+            <circle cx="85" cy="103" r="3" fill="#3ee6ff" />
+            <circle cx="85" cy="103" r="1.35" fill="#05121c" />
+            <circle cx="84" cy="101.8" r=".95" fill="#fff" />
+            <path d="M78.6 99.6q6.4-3 12.8-.4" stroke="#2a1b1e" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".7" />
+            <path d="M77.4 99.4l-2.2-1.6M92.6 99.2l2.2-1.4" stroke="#2a1b1e" stroke-width="1" stroke-linecap="round" opacity=".7" />
+          </g>
+          <g class="aura-eye">
+            <ellipse cx="115" cy="103" rx="6.6" ry="4.3" fill="#fff7f0" />
+            <circle cx="115" cy="103" r="3" fill="#3ee6ff" />
+            <circle cx="115" cy="103" r="1.35" fill="#05121c" />
+            <circle cx="114" cy="101.8" r=".95" fill="#fff" />
+            <path d="M108.6 99.6q6.4-3 12.8-.4" stroke="#2a1b1e" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".7" />
+            <path d="M122.6 99.2l2.2-1.4M107.4 99.4l-2.2-1.6" stroke="#2a1b1e" stroke-width="1" stroke-linecap="round" opacity=".7" />
+          </g>
+          <!-- nariz -->
+          <path d="M100 108v7q0 3 3 3" stroke="#c98f6a" stroke-width="1.5" fill="none" stroke-linecap="round" />
+          <!-- boca -->
+          <path class="aura-mouth" d="M91 124.5q9 6 18 0q-9 8.5-18 0z" fill="#dd6f84" />
+          <path d="M93 125.6q7 2 14 0" stroke="#a94e63" stroke-width=".8" fill="none" />
+          <!-- flequillo -->
+          <path class="aura-hair" d="M68 93c-3-29 13-48 32-48s35 19 32 48c-5-13-17-22-32-22s-27 9-32 22z" fill="url(#aHair)" />
+          <path d="M74 70c9-14 23-21 38-17" stroke="rgba(0,229,255,.35)" stroke-width="2" fill="none" stroke-linecap="round" />
+          <!-- mechones que enmarcan el rostro -->
+          <path d="M71 88c-5 22-5 44 1 62l7-2c-6-18-6-38-2-57z" fill="url(#aHair)" />
+          <path d="M129 88c5 22 5 44-1 62l-7-2c6-18 6-38 2-57z" fill="url(#aHair)" />
+          <path d="M72 92c-3 18-3 36 1 51" stroke="rgba(0,229,255,.22)" stroke-width="1.2" fill="none" />
+          <!-- diadema -->
+          <path d="M67 95c0-29 15-48 33-48s33 19 33 48" stroke="#1b2b45" stroke-width="5" fill="none" stroke-linecap="round" />
+          <path d="M67 95c0-29 15-48 33-48s33 19 33 48" stroke="rgba(0,229,255,.25)" stroke-width="1.2" fill="none" stroke-linecap="round" />
+          <!-- auricular -->
+          <rect x="57" y="98" width="15" height="21" rx="7" fill="#101c2e" stroke="#2c4a6e" stroke-width="1.4" />
+          <circle cx="64.5" cy="108.5" r="2.2" fill="#00e5ff" />
+          <!-- micrófono -->
+          <path d="M65 118q4 16 21 14" stroke="#22364f" stroke-width="3" fill="none" stroke-linecap="round" />
+          <circle cx="88" cy="132" r="2.6" fill="#00e5ff" />
+          <!-- aretes -->
+          <circle cx="68" cy="124" r="2.4" fill="#ffd700" />
+          <circle cx="132" cy="124" r="2.4" fill="#ffd700" />
+          <!-- collar -->
+          <path d="M92 168q8 6 16 0" stroke="rgba(0,229,255,.5)" stroke-width="1.2" fill="none" />
+          <circle cx="100" cy="174" r="2" fill="#00e5ff" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================ PALETA ============================ -->
+  <div class="palette" id="palette" aria-hidden="true">
+    <div class="palette-box">
+      <input id="palInput" placeholder="Escribe un comando, ticket, símbolo o pregunta…" autocomplete="off">
+      <ul id="palList"></ul>
+      <div class="palette-foot"><kbd>↑</kbd><kbd>↓</kbd> mover · <kbd>Enter</kbd> ejecutar · <kbd>Esc</kbd> cerrar</div>
+    </div>
+  </div>
+
+  <!-- ============================ DRAWER ============================ -->
+  <div class="drawer-scrim" id="drawerScrim"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <header class="drawer-head">
+      <div>
+        <span class="drawer-kicker">Operación</span>
+        <h2 id="dTitle">#—</h2>
+      </div>
+      <button class="co-close" id="drawerClose">✕</button>
+    </header>
+    <div class="drawer-body" id="dBody"></div>
+  </aside>
+
+  <script src="static_data.js"></script>
+  <script src="lightweight-charts.standalone.production.js"></script>
+  <script src="preview.js"></script>
+</body>
+
+</html>

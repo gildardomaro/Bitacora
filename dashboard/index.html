@@ -116,6 +116,13 @@
           </select>
         </div>
 
+        <!-- Acceso a la vista previa 2.0 -->
+        <a href="preview.html" class="status-badge" title="Abrir la vista previa del nuevo panel con copiloto"
+          style="text-decoration:none; color:#8fe9ff; border-color:rgba(0,229,255,.35);">
+          <span>✨</span>
+          <span>Vista 2.0</span>
+        </a>
+
         <!-- Botón de Refresco Inmediato -->
         <button id="btnManualRefresh" class="status-badge sync-timer refresh-btn"
           title="Forzar sincronización inmediata de todas las cuentas en tiempo real">
@@ -508,6 +515,9 @@
         const s3 = document.createElement('script');
         s3.src = 'radar_ai_copilot.js?v=' + v;
         document.body.appendChild(s3);
+        const s4 = document.createElement('script');
+        s4.src = 'copilot.js?v=' + v;
+        document.body.appendChild(s4);
       };
       document.body.appendChild(s1);
     })();

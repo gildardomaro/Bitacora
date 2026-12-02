@@ -835,6 +835,7 @@ function startDashboard() {
         (t.symbol && t.symbol.toLowerCase().includes(filterText)) ||
         (t.account && t.account.toLowerCase().includes(filterText)) ||
         (t.strategy && t.strategy.toLowerCase().includes(filterText)) ||
+        String(t.ticket || '').includes(filterText) ||
         noteTxt.includes(filterText);
     });
 
@@ -857,6 +858,7 @@ function startDashboard() {
       }
 
       const tr = document.createElement('tr');
+      tr.dataset.ticket = String(t.ticket || '');
       tr.innerHTML = `
         <td>${t.time || '-'}</td>
         <td>${accBadge}</td>
