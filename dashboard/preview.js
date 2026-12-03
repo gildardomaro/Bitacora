@@ -25,6 +25,9 @@
         ticket: num(t.ticket || t.order),
         time,
         date: time.slice(0, 10),
+        // `account` es imprescindible: el selector de cuentas filtra por este campo.
+        account: String(t.account || t.terminal || "GENERAL"),
+        terminal: String(t.terminal || t.account || "GENERAL"),
         symbol: String(t.symbol || "").toUpperCase(),
         type: String(t.type || "").toUpperCase(),
         lot: num(t.lot || t.volume),
@@ -142,7 +145,65 @@
     selected: null,
     co: { busy: false, mode: "fast", history: [] },
     curveDays: 0,
+    account: (() => {
+      const lista = DATA.cuentas || [];
+      const activa = lista.filter((c) => c.activa)[0];
+      return (activa && activa.clave) || DATA.cuenta_activa || "ALL";
+    })(),
   };
+
+  /** Operaciones de la cuenta seleccionada (o todas). */
+  function baseTrades() {
+    if (!state.account || state.account === "ALL") return TRADES;
+    return TRADES.filter((t) => String(t.account || "") === state.account);
+  }
+
+  /** Metadatos de las cuentas disponibles. */
+  function listaCuentas() {
+    if (Array.isArray(DATA.cuentas) && DATA.cuentas.length) return DATA.cuentas;
+    const vistas = [...new Set(TRADES.map((t) => t.account))].filter(Boolean);
+    return vistas.map((k) => ({
+      clave: k,
+      etiqueta: k,
+      login: null,
+      es_real: k !== "PEPPERSTONE_DEMO",
+      activa: k === DATA.cuenta_activa,
+      base_capital: 1000,
+      balance: null,
+      operaciones: TRADES.filter((t) => t.account === k).length,
+    }));
+  }
+
+  /** Etiqueta visible de una cuenta en el selector. */
+  function labelCuenta(c) {
+    const icono = c.es_real ? "🔴" : "🧪";
+    const ops = c.operaciones != null ? " · " + c.operaciones + " ops" : "";
+    return icono + " " + (c.etiqueta || c.clave) + ops;
+  }
+
+  /** Curva acumulada a partir del capital base de la cuenta (o de todas). */
+  function curvaDeCuenta(list) {
+    const cs = listaCuentas();
+    let base;
+    if (!state.account || state.account === "ALL") {
+      base = cs.reduce((s, c) => s + Number(c.base_capital || 1000), 0) || 1000;
+    } else {
+      const meta = cs.filter((c) => c.clave === state.account)[0] || {};
+      base = Number(meta.base_capital || 1000);
+    }
+    let acumulado = base;
+    const porDia = new Map();
+    for (const t of list) {
+      acumulado += Number(t.profit || 0);
+      const d = String(t.time || t.date || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+      // un punto por día: el gráfico exige fechas estrictamente crecientes
+      porDia.set(d, Math.round(acumulado * 100) / 100);
+    }
+    return [...porDia.entries()]
+      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+      .map(([time, value]) => ({ time, value }));
+  }
 
   function loadNotes() {
     try {
@@ -221,26 +282,43 @@
   }
 
   function renderKpis() {
-    const desde = shiftDays(LAST_DATE, -29);
+    // La ventana de 30 días se mide contra la última operación de la cuenta elegida.
+    const ref = (() => {
+      const l = baseTrades();
+      return l.length ? l[l.length - 1].date : LAST_DATE;
+    })();
+    const desde = shiftDays(ref, -29);
     const prevDesde = shiftDays(desde, -30);
     const prevHasta = shiftDays(desde, -1);
 
-    const cur = metrics(TRADES.filter((t) => inRange(t, desde, LAST_DATE)));
-    const prev = metrics(TRADES.filter((t) => inRange(t, prevDesde, prevHasta)));
+    const cur = metrics(baseTrades().filter((t) => inRange(t, desde, ref)));
+    const prev = metrics(baseTrades().filter((t) => inRange(t, prevDesde, prevHasta)));
 
-    const balance = num(ACCOUNT.balance) || (EQUITY.length ? EQUITY[EQUITY.length - 1].value : 0);
-    const balSpark = EQUITY.slice(-30).map((p) => p.value);
+    const metaSel = listaCuentas().filter((c) => c.clave === state.account)[0] || null;
+    const cuentaUnica = Boolean(state.account && state.account !== "ALL");
+    const curvaSel = curvaDeCuenta(baseTrades());
+
+    let balance;
+    if (cuentaUnica && metaSel) {
+      balance = num(metaSel.balance);
+      // Una cuenta con saldo 0 (p. ej. retirado) se muestra con su resultado de capital.
+      if (!balance && curvaSel.length) balance = curvaSel[curvaSel.length - 1].value;
+      if (!balance) balance = num(metaSel.base_capital);
+    } else {
+      balance = num(ACCOUNT.balance) || (EQUITY.length ? EQUITY[EQUITY.length - 1].value : 0);
+    }
+    const balSpark = (cuentaUnica ? curvaSel : EQUITY).slice(-30).map((p) => p.value);
 
     // Serie mensual para las tendencias de calidad (WR, PF, DD).
-    const monthKeys = [...new Set(TRADES.map((t) => t.date.slice(0, 7)))].sort();
+    const monthKeys = [...new Set(baseTrades().map((t) => t.date.slice(0, 7)))].sort();
     const monthly = monthKeys.map((m) => ({
       m,
-      ...metrics(TRADES.filter((t) => t.date.slice(0, 7) === m)),
+      ...metrics(baseTrades().filter((t) => t.date.slice(0, 7) === m)),
     })).slice(-8);
 
     const dayMap = new Map();
-    for (const t of TRADES) {
-      if (!inRange(t, desde, LAST_DATE)) continue;
+    for (const t of baseTrades()) {
+      if (!inRange(t, desde, ref)) continue;
       dayMap.set(t.date, (dayMap.get(t.date) || 0) + t.profit);
     }
     let acc = 0;
@@ -251,7 +329,7 @@
         label: "Balance",
         value: usd(balance),
         unit: "USD",
-        delta: '<span class="delta flat">MT5 · ' + esc(ACCOUNT.login || "—") + "</span>",
+        delta: '<span class="delta flat">MT5 · ' + esc((cuentaUnica && metaSel ? metaSel.login : ACCOUNT.login) || "—") + "</span>",
         spark: sparkline(balSpark, "#00e5ff"),
         cls: "cyan",
       },
@@ -310,7 +388,9 @@
     if (!wrap || !window.LightweightCharts) return;
 
     const from = state.curveDays ? shiftDays(LAST_DATE, -state.curveDays + 1) : "";
-    const series = EQUITY.filter((p) => !from || p.time >= from);
+    // La curva se construye con las operaciones de la cuenta seleccionada.
+    const fuente = curvaDeCuenta(baseTrades());
+    const series = fuente.filter((p) => !from || p.time >= from);
 
     if (!chart) {
       chart = LightweightCharts.createChart(wrap, {
@@ -365,7 +445,7 @@
     areaSeries.setData(series);
 
     const fromDate = state.curveDays ? shiftDays(LAST_DATE, -state.curveDays + 1) : FIRST_DATE;
-    const inWindow = TRADES.filter((t) => t.date >= fromDate).sort((a, b) => Math.abs(b.profit) - Math.abs(a.profit)).slice(0, 30);
+    const inWindow = baseTrades().filter((t) => t.date >= fromDate).sort((a, b) => Math.abs(b.profit) - Math.abs(a.profit)).slice(0, 30);
     areaSeries.setMarkers(
       inWindow.map((t) => ({
         time: t.date,
@@ -384,9 +464,9 @@
   /* ================================================================== */
 
   function renderAlerts() {
-    const all = metrics(TRADES);
+    const all = metrics(baseTrades());
     const byDay = new Map();
-    for (const t of TRADES) {
+    for (const t of baseTrades()) {
       const key = WEEKDAYS[new Date(t.date + "T12:00:00").getDay()];
       const m = byDay.get(key) || { profit: 0, n: 0 };
       m.profit += t.profit;
@@ -396,7 +476,7 @@
     const worstDay = [...byDay.entries()].sort((a, b) => a[1].profit - b[1].profit)[0];
 
     const byStrat = new Map();
-    for (const t of TRADES) {
+    for (const t of baseTrades()) {
       const m = byStrat.get(t.strategy) || [];
       m.push(t);
       byStrat.set(t.strategy, m);
@@ -406,13 +486,13 @@
       .filter((s) => s.n >= 10)
       .sort((a, b) => a.profit - b.profit)[0];
 
-    const worstTrade = TRADES.reduce((a, b) => (b.profit < a.profit ? b : a), TRADES[0]);
+    const worstTrade = baseTrades().reduce((a, b) => (b.profit < a.profit ? b : a), baseTrades()[0]);
 
     let streak = 0;
     let streakType = null;
-    for (let i = TRADES.length - 1; i >= 0; i--) {
-      if (streakType === null) streakType = TRADES[i].profit > 0 ? "WIN" : "LOSS";
-      if ((TRADES[i].profit > 0 ? "WIN" : "LOSS") !== streakType) break;
+    for (let i = baseTrades().length - 1; i >= 0; i--) {
+      if (streakType === null) streakType = baseTrades()[i].profit > 0 ? "WIN" : "LOSS";
+      if ((baseTrades()[i].profit > 0 ? "WIN" : "LOSS") !== streakType) break;
       streak++;
     }
 
@@ -467,7 +547,7 @@
     start.setDate(endMonday.getDate() - (weeks - 1) * 7);
 
     const dayProfit = new Map();
-    for (const t of TRADES) {
+    for (const t of baseTrades()) {
       dayProfit.set(t.date, (dayProfit.get(t.date) || 0) + t.profit);
     }
     const maxAbs = Math.max(1, ...[...dayProfit.values()].map((v) => Math.abs(v)));
@@ -509,14 +589,40 @@
   /* ================================================================== */
 
   function monthlySeries() {
-    const map = DATA.monthly_analytics || {};
-    const acc = ($("#accSelect") && $("#accSelect").value) || "PEPPERSTONE";
-    const entry = map[acc] || map[Object.keys(map)[0]] || {};
-    return {
-      series: (entry.monthly_series || []).slice().sort((a, b) => (a.month < b.month ? -1 : 1)),
-      total: entry.total_return_pct,
-      deposits: entry.total_deposit_usd,
-    };
+    // Se calcula con las operaciones de la cuenta seleccionada (no con el
+    // monthly_analytics global, que solo describe la cuenta histórica).
+    const list = baseTrades();
+    const cs = listaCuentas();
+    let base;
+    if (!state.account || state.account === "ALL") {
+      base = cs.reduce((s, c) => s + Number(c.base_capital || 1000), 0) || 1000;
+    } else {
+      const meta = cs.filter((c) => c.clave === state.account)[0] || {};
+      base = Number(meta.base_capital || 1000);
+    }
+
+    const map = new Map();
+    for (const t of list) {
+      const m = String(t.date || "").slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(m)) continue;
+      const e = map.get(m) || { month: m, profit_usd: 0, total_trades: 0 };
+      e.profit_usd += Number(t.profit || 0);
+      e.total_trades += 1;
+      map.set(m, e);
+    }
+
+    const series = [...map.values()]
+      .sort((a, b) => (a.month < b.month ? -1 : 1))
+      .map((e) => ({
+        month: e.month,
+        profit_usd: Math.round(e.profit_usd * 100) / 100,
+        total_trades: e.total_trades,
+        profit_pct: Math.round((e.profit_usd / base) * 10000) / 100,
+        deposit_usd: 0,
+      }));
+
+    const totalProfit = series.reduce((s, e) => s + e.profit_usd, 0);
+    return { series, total: Math.round((totalProfit / base) * 10000) / 100, deposits: 0 };
   }
 
   function renderMonths() {
@@ -594,7 +700,7 @@
   function renderBreakdown() {
     const byStrat = new Map();
     const byDow = new Map();
-    for (const t of TRADES) {
+    for (const t of baseTrades()) {
       const s = byStrat.get(t.strategy) || { p: 0, n: 0 };
       s.p += t.profit;
       s.n++;
@@ -628,7 +734,7 @@
 
   function filteredTrades() {
     const q = state.text.toLowerCase();
-    return TRADES.filter((t) => {
+    return baseTrades().filter((t) => {
       if (state.symbol !== "ALL" && t.symbol !== state.symbol) return false;
       if (state.result !== "ALL" && t.result !== state.result) return false;
       if (state.month && t.date.slice(0, 7) !== state.month) return false;
@@ -665,7 +771,7 @@
     const page = list.slice(start, start + state.pageSize);
 
     $("#tableSub").textContent =
-      list.length + " de " + TRADES.length + " operaciones" +
+      list.length + " de " + baseTrades().length + " operaciones" +
       (state.date ? " · " + state.date : "") +
       (state.month ? " · " + monthLabel(state.month) : "") +
       (state.symbol !== "ALL" ? " · " + state.symbol : "") +
@@ -785,7 +891,13 @@
 
   function goTo(view) {
     if (view === "radar") {
-      window.open("https://bitacora-radar.vercel.app/", "_blank", "noopener");
+      // Ambas páginas viven en el mismo origen: /bitacora.html y /bitacora/radar.html
+      const local = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+      window.open(
+        local ? "/bitacora/radar.html" : "https://bitacora-radar.vercel.app/",
+        "_blank",
+        "noopener"
+      );
       return;
     }
     state.view = view;
@@ -812,6 +924,8 @@
     $(".app").classList.add("chat-open");
     $("#copilot").setAttribute("aria-hidden", "false");
     $("#auraBubble").classList.add("hide");
+    posicionarCopiloto();
+    requestAnimationFrame(posicionarCopiloto);
     setTimeout(() => $("#coInput").focus(), 260);
   }
 
@@ -824,6 +938,130 @@
 
   function toggleChat() {
     $(".app").classList.contains("chat-open") ? closeChat() : openChat();
+  }
+
+  /* ------------------ Aura flotante: arrastre con el mouse ------------------ */
+
+  const AURA_POS_KEY = "maro_aura_pos_v1";
+  const auraDrag = { activo: false, movido: false, x0: 0, y0: 0, ox: 0, oy: 0, suprimirClick: false };
+
+  const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
+  /** Coloca el panel del copiloto junto a Aura (a su izquierda, o derecha si no cabe). */
+  function posicionarCopiloto() {
+    const panel = $("#copilot");
+    const aura = $("#aura");
+    if (!panel || !aura) return;
+    if (!$(".app").classList.contains("chat-open")) return;
+
+    const r = aura.getBoundingClientRect();
+    const pw = panel.offsetWidth || 382;
+    const ph = panel.offsetHeight || Math.min(664, window.innerHeight - 36);
+
+    let left = r.left - pw - 16;
+    if (left < 12) left = r.right + 16;
+    left = clamp(left, 12, Math.max(12, window.innerWidth - pw - 12));
+
+    const top = clamp(window.innerHeight - ph - 18, 12, Math.max(12, window.innerHeight - ph - 12));
+
+    panel.style.left = left + "px";
+    panel.style.top = top + "px";
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+  }
+
+  function guardarPosAura(x, y) {
+    const aura = $("#aura");
+    if (!aura) return;
+    aura.style.left = x + "px";
+    aura.style.top = y + "px";
+    aura.style.right = "auto";
+    aura.style.bottom = "auto";
+    aura.classList.add("dragged");
+    try {
+      localStorage.setItem(AURA_POS_KEY, JSON.stringify({ x: Math.round(x), y: Math.round(y) }));
+    } catch (_) {}
+    posicionarCopiloto();
+  }
+
+  function restaurarPosAura() {
+    const aura = $("#aura");
+    if (!aura) return;
+    let p = null;
+    try {
+      p = JSON.parse(localStorage.getItem(AURA_POS_KEY) || "null");
+    } catch (_) {}
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+
+    const w = aura.offsetWidth || 172;
+    const h = aura.offsetHeight || 240;
+    guardarPosAura(
+      clamp(p.x, 2, window.innerWidth - w - 2),
+      clamp(p.y, 2, window.innerHeight - h - 2)
+    );
+  }
+
+  function montarArrastreAura() {
+    const aura = $("#aura");
+    const btn = $("#auraBtn");
+    if (!aura || !btn) return;
+
+    btn.style.touchAction = "none";
+
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      auraDrag.activo = true;
+      auraDrag.movido = false;
+      const r = aura.getBoundingClientRect();
+      auraDrag.ox = r.left;
+      auraDrag.oy = r.top;
+      auraDrag.x0 = e.clientX;
+      auraDrag.y0 = e.clientY;
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    btn.addEventListener("pointermove", (e) => {
+      if (!auraDrag.activo) return;
+      const dx = e.clientX - auraDrag.x0;
+      const dy = e.clientY - auraDrag.y0;
+      if (!auraDrag.movido && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        auraDrag.movido = true;
+        aura.classList.add("dragging");
+      }
+      if (!auraDrag.movido) return;
+      e.preventDefault();
+      const w = aura.offsetWidth;
+      const h = aura.offsetHeight;
+      guardarPosAura(
+        clamp(auraDrag.ox + dx, 2, window.innerWidth - w - 2),
+        clamp(auraDrag.oy + dy, 2, window.innerHeight - h - 2)
+      );
+    });
+
+    const soltar = () => {
+      if (!auraDrag.activo) return;
+      auraDrag.activo = false;
+      aura.classList.remove("dragging");
+      if (auraDrag.movido) {
+        // evita que el arrastre dispare el clic que abre/cierra el chat
+        auraDrag.suprimirClick = true;
+        setTimeout(() => { auraDrag.suprimirClick = false; }, 80);
+      }
+    };
+    btn.addEventListener("pointerup", soltar);
+    btn.addEventListener("pointercancel", soltar);
+
+    // Al redimensionar, Aura y el panel se mantienen dentro de la ventana
+    window.addEventListener("resize", () => {
+      if (!aura.classList.contains("dragged")) return;
+      const r = aura.getBoundingClientRect();
+      const w = aura.offsetWidth;
+      const h = aura.offsetHeight;
+      guardarPosAura(
+        clamp(r.left, 2, window.innerWidth - w - 2),
+        clamp(r.top, 2, window.innerHeight - h - 2)
+      );
+    });
   }
 
   /* ------------------------------ Voz de Aura ------------------------------ */
@@ -1028,7 +1266,7 @@
 
   function coWelcome() {
     $("#coMsgs").innerHTML =
-      '<div class="msg bot"><p><strong>Soy Aura.</strong> Tengo tus ' + TRADES.length + " operaciones, sus notas y el calendario del Radar. " +
+      '<div class="msg bot"><p><strong>Soy Aura.</strong> Tengo tus ' + baseTrades().length + " operaciones, sus notas y el calendario del Radar. " +
       "Puedo comparar meses, buscar patrones y citarte los tickets; haz clic en uno y se abre su ficha. " +
       "Con el botón <strong>Voz ON</strong> te leo las respuestas en voz alta.</p>" +
       '<div class="chips">' +
@@ -1209,7 +1447,7 @@
       { kind: "Filtro", label: "Limpiar filtros", run: clearFilters },
       { kind: "Acción", label: "Preguntar a Aura", run: () => { openChat(); setTimeout(() => $("#coInput").focus(), 280); } },
     ];
-    const months = [...new Set(TRADES.map((t) => t.date.slice(0, 7)))].sort().reverse();
+    const months = [...new Set(baseTrades().map((t) => t.date.slice(0, 7)))].sort().reverse();
     for (const m of months) {
       cmds.push({
         kind: "Mes",
@@ -1393,15 +1631,47 @@
       renderChart();
     });
 
-    $("#accSelect").addEventListener("change", () => {
-      coRenderContext();
-    });
+    // Selector de cuentas: lista todas y filtra el panel completo
+    const sel = $("#accSelect");
+    if (sel) {
+      const cs = listaCuentas();
+      sel.innerHTML =
+        cs.map((c) => '<option value="' + esc(c.clave) + '">' + esc(labelCuenta(c)) + "</option>").join("") +
+        '<option value="ALL">Todas las cuentas</option>';
+      if (!cs.some((c) => c.clave === state.account)) state.account = cs.length ? cs[0].clave : "ALL";
+      sel.value = state.account;
+      sel.addEventListener("change", () => {
+        state.account = sel.value;
+        state.page = 0;
+        state.month = null;
+        state.date = null;
+        renderKpis();
+        renderChart();
+        renderMonths();
+        renderAlerts();
+        renderHeat();
+        renderBreakdown();
+        renderTable();
+        coRenderContext();
+      });
+    }
 
     $("#coToggle").onclick = closeChat;
 
     $("#voiceBtn").onclick = () => setVoice(!voiceOn, true);
 
-    $("#auraBtn").onclick = toggleChat;
+    // Aura arrastrable; un clic sin arrastre abre/cierra el chat
+    montarArrastreAura();
+    restaurarPosAura();
+    $("#auraBtn").addEventListener("click", (e) => {
+      if (auraDrag.suprimirClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        auraDrag.suprimirClick = false;
+        return;
+      }
+      toggleChat();
+    });
     $("#auraBubble").onclick = openChat;
     $("#auraBubble").addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {

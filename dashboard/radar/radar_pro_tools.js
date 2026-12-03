@@ -415,17 +415,18 @@
     const sym = inst ? inst.mt5 : "XAUUSD";
 
     const badge = document.getElementById("mt5ConnBadge");
+    const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
     try {
       const r = await fetch(`${base}/api/mt5/status?terminal=${encodeURIComponent(term)}&symbol=${encodeURIComponent(sym)}`, { cache: "no-store" });
       const j = await r.json();
-      if (!r.ok || !j.success) throw new Error(j.error || "MT5 offline");
+      if (!r.ok || !j.success) throw new Error(j.error || "MT5 no disponible");
       mt5State = j;
       if (badge) {
-        badge.textContent = `🟢 MT5 #${j.login} (${j.is_real ? "REAL" : "DEMO"})`;
+        const ejecutor = j.ejecutor === false ? " · sin ejecutor" : "";
+        badge.textContent = `🟢 #${j.login} ${j.is_real ? "REAL" : "DEMO"}${ejecutor}`;
         badge.style.color = j.is_real ? "#fbbf24" : "#00e676";
         badge.style.borderColor = j.is_real ? "rgba(251,191,36,0.5)" : "rgba(0,230,118,0.45)";
       }
-      const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
       setT("mt5ValBalance", `$${Number(j.balance).toFixed(2)}`);
       setT("mt5ValEquity", `$${Number(j.equity).toFixed(2)}`);
       const fEl = document.getElementById("mt5ValFloat");
@@ -437,11 +438,15 @@
       renderMt5Positions(j.positions || []);
     } catch (err) {
       mt5State = null;
+      // El puente puede estar arriba y aun así la cuenta no ser operable
+      // (sin saldo, sin sincronizar). Se muestra el motivo real, no "offline".
       if (badge) {
-        badge.textContent = "🔴 Puente MT5 Local Offline (inicia dashboard_server.py)";
+        badge.textContent = "🔴 " + (err.message || "MT5 no disponible");
         badge.style.color = "#ff6b8b";
         badge.style.borderColor = "rgba(255,82,82,0.45)";
       }
+      ["mt5ValBalance", "mt5ValEquity", "mt5ValFloat", "mt5ValQuote"].forEach((id) => setT(id, "—"));
+      renderMt5Positions([]);
     }
   }
 

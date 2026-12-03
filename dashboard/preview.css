@@ -602,7 +602,41 @@ kbd {
   transition: right .24s cubic-bezier(.22, .8, .3, 1), opacity .2s ease;
 }
 
-.app.chat-open .aura { right: 410px; }
+/* Arrastrable: al moverse deja de usar right/bottom y fija left/top */
+.aura.dragged {
+  right: auto !important;
+  bottom: auto !important;
+  transition: none;
+}
+
+.aura.dragging { cursor: grabbing; }
+.aura.dragging .aura-fig { animation-play-state: paused; }
+
+.app.chat-open .aura.dragged { right: auto; }
+
+.aura.dragged .aura-bubble {
+  right: auto;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  width: 236px;
+}
+
+.aura.dragged .aura-bubble::after {
+  right: 50%;
+  transform: translateX(50%);
+  bottom: -12px;
+  border-left-color: transparent;
+  border-top-color: rgba(0, 229, 255, .32);
+}
+
+.aura.dragged .aura-bubble.hide {
+  transform: translateX(-50%) translateY(8px);
+}
+
+/* Con el chat abierto, Aura se queda donde está y el panel se ancla a su lado
+   (la posición del panel la calcula preview.js en posicionCopiloto()). */
+.app.chat-open .aura { right: 16px; }
 
 .aura::before {
   content: ""; position: absolute; inset: -24px -16px -10px;
