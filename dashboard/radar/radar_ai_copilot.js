@@ -38,6 +38,8 @@
   }
 
   async function fetchJsonFromCandidates(candidates, options) {
+    window.__MARO_LAST_HTTP_STATUS = 0;
+    window.__MARO_LAST_NET_ERR = 0;
     for (const url of candidates) {
       try {
         const res = await fetch(url, options);
@@ -47,8 +49,12 @@
             const data = await res.json();
             return { ok: true, url, data };
           }
+        } else {
+          window.__MARO_LAST_HTTP_STATUS = res.status || 0;
         }
-      } catch (_) {}
+      } catch (_) {
+        window.__MARO_LAST_NET_ERR = 1;
+      }
     }
     return { ok: false, url: null, data: null };
   }
@@ -63,12 +69,17 @@
       headers: getAuthHeaders()
     });
     if (r.ok && r.data && r.data.success) {
+      window.__MARO_LAST_OANDA_ERR = 0;
       if (!_oandaProxyBase) {
         _oandaProxyBase = r.url.split("?")[0];
       }
       return r.data;
     }
-    if (_oandaProxyBase === null) {
+    window.__MARO_LAST_OANDA_ERR =
+      window.__MARO_LAST_HTTP_STATUS || (window.__MARO_LAST_NET_ERR ? -1 : 0);
+    // Solo deshabilitar el proxy si no existe el endpoint (hosting estatico).
+    // Ante 401/502/red se reintenta en el siguiente ciclo (asi se recupera solo al renovar OANDA).
+    if (_oandaProxyBase === null && (window.__MARO_LAST_HTTP_STATUS === 404 || window.__MARO_LAST_NET_ERR)) {
       _oandaProxyBase = "";
     }
     return null;
@@ -2735,6 +2746,19 @@
         return smc.candles_m15;
       }
     }
+    // Respaldo: static_data.radar si la cache principal no trae esa temporalidad
+    try {
+      const sa = window.STATIC_DASHBOARD_DATA && window.STATIC_DASHBOARD_DATA.radar && window.STATIC_DASHBOARD_DATA.radar.assets;
+      if (Array.isArray(sa)) {
+        const prefix = assetKey.split("/")[0];
+        const found = sa.find(a => a.symbol && a.symbol.includes(prefix));
+        const smc = found && found.technical_smc;
+        if (smc) {
+          if (smc.candles_by_tf && smc.candles_by_tf[tf] && smc.candles_by_tf[tf].length > 10) return smc.candles_by_tf[tf];
+          if (tf === "M15" && smc.candles_m15 && smc.candles_m15.length > 10) return smc.candles_m15;
+        }
+      }
+    } catch (_) {}
     return [];
   }
 
@@ -2831,6 +2855,7 @@
     const statusEl = document.getElementById("cpChartStatus");
     if (statusEl) {
       statusEl.textContent = `(${inst.shortTitle} ${tf} • ${cleanCandles.length} velas • ${smcAnalysis.orderBlocks.length} OB + BSL/SSL)`;
+      statusEl.style.color = "";
     }
     requestAnimationFrame(drawSmcOverlay);
     setTimeout(() => requestAnimationFrame(drawSmcOverlay), 120);
@@ -2910,6 +2935,10 @@
     const cached = getCachedCandlesForTf(requestedKey, tf);
     if (cached.length > 10 && !chartCandles.length) {
       renderCandlesIntoChart(cached, tf, silentUpdate);
+      if (statusEl) {
+        statusEl.textContent = `(Mostrando caché ${inst.shortTitle} ${tf} · conectando con OANDA…)`;
+        statusEl.style.color = "#ffca28";
+      }
     }
 
     // 2. Actualizar en vivo desde el proxy seguro del servidor (/api/oanda)
@@ -2933,6 +2962,23 @@
       const retryCached = getCachedCandlesForTf(requestedKey, tf);
       if (retryCached.length > 10) {
         renderCandlesIntoChart(retryCached, tf, silentUpdate);
+      }
+    }
+
+    // Sin velas en vivo (OANDA caido o token vencido): avisar en el grafico y usar cache si existe.
+    if (currentAssetKey === requestedKey && statusEl) {
+      const errCode = window.__MARO_LAST_OANDA_ERR || 0;
+      if (errCode !== 0 || !chartCandles.length) {
+        const motivo = (errCode === 401 || errCode === 403)
+          ? "OANDA sin autorización (token vencido o revocado)"
+          : (errCode === 503 ? "OANDA no configurado en el servidor"
+            : (errCode === -1 ? "sin conexión con OANDA" : "OANDA no responde"));
+        if (chartCandles.length) {
+          statusEl.textContent = `⚠ ${motivo} · mostrando última caché`;
+        } else {
+          statusEl.textContent = `⚠ No se pudo cargar el gráfico: ${motivo}`;
+        }
+        statusEl.style.color = "#ffca28";
       }
     }
   }
@@ -3082,6 +3128,31 @@
     } catch (_) {}
   }
 
+  function mostrarAvisoOanda() {
+    const err = window.__MARO_LAST_OANDA_ERR || 0;
+    let el = document.getElementById("maroOandaAlert");
+    if (!err) {
+      if (el) el.remove();
+      return;
+    }
+    const motivo = (err === 401 || err === 403)
+      ? "OANDA rechazó las credenciales (token vencido o revocado)"
+      : (err === 503 ? "OANDA no está configurado en el servidor" : "sin conexión con OANDA");
+    const msg = "⚠ Datos de mercado: " + motivo + ". Se muestra la última caché disponible; el gráfico en vivo no puede actualizarse.";
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "maroOandaAlert";
+      el.style.cssText = "margin:0 0 14px;padding:11px 15px;border:1px solid rgba(255,202,40,.55);background:rgba(255,202,40,.10);color:#ffe082;border-radius:12px;font-size:12.5px;line-height:1.5;";
+      const grid = document.getElementById("publicRadarGrid");
+      if (grid && grid.parentNode) grid.parentNode.insertBefore(el, grid);
+      else {
+        const wrap = document.querySelector(".public-radar-wrapper") || document.body;
+        wrap.prepend(el);
+      }
+    }
+    el.textContent = msg;
+  }
+
   async function fetchDirectAssetFlow(assetKey) {
     const inst = INSTRUMENTS[assetKey] || INSTRUMENTS["GBP/USD"];
     // 1. Proxy seguro del servidor (/api/oanda — usa 95 velas H1 unificadas con Python)
@@ -3149,6 +3220,7 @@
       _bgRotateIdx++;
       await refreshSingleAssetFlow(nextKey);
     }
+    mostrarAvisoOanda();
   }
 
   function renderCopilotTelemetry(d) {

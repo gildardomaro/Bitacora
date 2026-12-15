@@ -230,6 +230,15 @@ module.exports = async function handler(req, res) {
       fetch(`${baseUrl}/instruments/${inst.raw}/candles?count=${FLOW_CANDLE_COUNT}&granularity=M5`, { headers })
     ]);
 
+    // Si OANDA rechaza el token (401), devolver 401 claro en vez de datos vacios.
+    if ([prRes, pbRes, obRes, h4Res, h1Res, m30Res, m15Res, m5Res].some((r) => r && r.status === 401)) {
+      return res.status(401).json({
+        success: false,
+        error: "OANDA rechazo las credenciales (token vencido o revocado).",
+        code: "OANDA_UNAUTHORIZED"
+      });
+    }
+
     const prJson = prRes.ok ? await prRes.json() : {};
     const pObj = (prJson.prices && prJson.prices[0]) || {};
     const bid = parseFloat(pObj.closeoutBid || 0);
