@@ -1,16 +1,41 @@
 {
   "cleanUrls": true,
+  "functions": {
+    "api/agent.js": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/bitacora/api/:path*",
+      "destination": "/api/:path*"
+    },
+    {
+      "source": "/bitacora/radar.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/bitacora/radar",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
-      "source": "/(.*)(static_data\\.js|radar_data_cache\\.json|radar_ai_copilot\\.js|radar_pro_tools\\.js|auth\\.js|index\\.html)",
+      "source": "/(.*)(static_data\\.js|radar_data_cache\\.json|radar_agents\\.js|radar_pro_tools\\.js|radar_ai_copilot\\.js|radar_autotrade\\.js|tema-bitacora\\.css|rediseno\\.js|index\\.html)",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
       ]
     },
     {
       "source": "/api/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
       ]
     }
   ]
