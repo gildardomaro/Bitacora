@@ -260,6 +260,43 @@ def add_timestamp_to_static_data():
     log(f"Timestamp inyectado en todos los dashboards: {ts}")
 
 
+
+
+def sincronizar_noticias():
+    """Copia calendar_cache.json (PC) a dashboard/radar/news_cache.json.
+
+    El Radar en Vercel sirve /api/news leyendo ese archivo; se actualiza cuando
+    el sincronizador de noticias de la PC refresca el calendario.
+    """
+    src = os.path.join(BOT_DIR, "calendar_cache.json")
+    dst = os.path.join(DASH_DIR, "radar", "news_cache.json")
+    if not os.path.isfile(src):
+        return False
+    try:
+        raw = open(src, "r", encoding="utf-8", errors="replace").read()
+        cur = open(dst, "r", encoding="utf-8", errors="replace").read() if os.path.isfile(dst) else None
+        if cur != raw:
+            atomic_write(dst, raw)
+            log("Noticias: news_cache.json actualizado para el Radar")
+            return True
+    except Exception as exc:  # noqa: BLE001
+        log(f"Aviso sincronizando noticias: {exc}")
+    return False
+
+
+def noticias_sin_cambios() -> bool:
+    """True si news_cache.json no cambio respecto a lo publicado."""
+    rel = "dashboard/radar/news_cache.json"
+    actual = os.path.join(BOT_DIR, rel)
+    rc, head, _ = run_git(["show", "HEAD:" + rel])
+    if rc != 0 or not os.path.isfile(actual):
+        return False
+    try:
+        return open(actual, "r", encoding="utf-8", errors="replace").read() == head
+    except Exception:
+        return False
+
+
 def sync_files_to_root():
     """Copia los archivos actualizados del dashboard y subcarpetas (HR, TITO)
     para que GitHub Pages muestre exactamente los mismos datos en tiempo real."""
@@ -379,7 +416,7 @@ def git_push():
     repair_git_state()
     sync_files_to_root()
 
-    if "--force" not in sys.argv and datos_sin_cambios():
+    if "--force" not in sys.argv and datos_sin_cambios() and noticias_sin_cambios():
         log("Datos sin cambios reales (solo marcas de tiempo). No se publica.")
         return True
 
