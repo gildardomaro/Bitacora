@@ -7,7 +7,7 @@
   <meta name="description" content="Radar Institucional en vivo: Order Book, Piscinas de Liquidez BSL/SSL, Sentimiento Minorista y Calendario Macroeconómico.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.href='../styles.css';}">
   <script src="auth.js" onerror="if(!this.dataset.fb){this.dataset.fb='1';var s=document.createElement('script');s.src='../auth.js';document.head.appendChild(s);}"></script>
   <style>
@@ -116,6 +116,8 @@
       font-family: var(--font-mono);
     }
   </style>
+  <!-- Tema Bitacora 2.0 -->
+  <link rel="stylesheet" href="tema-bitacora.css" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.href='../tema-bitacora.css';}">
 </head>
 <body>
 
@@ -190,42 +192,20 @@
       <div class="public-header-controls">
         <span class="status-badge live" id="liveBadge"><span class="pulse-dot"></span> Flujo en Vivo</span>
         <span class="status-badge sync-timer" id="clockBadge">🕒 --:--:--</span>
-        <a href="../" onclick="if(window.location.hostname.indexOf('vercel.app')!==-1 && window.location.pathname.indexOf('/radar')===-1){this.href='https://bitacora-maro.vercel.app/';}" class="btn-portal" title="Acceso a la Bitácora General de Operaciones">📊 Bitácora General</a>
+        <a href="../preview.html" id="btnBitacora" class="btn-portal" title="Ir a la Bitácora 2.0">📊 Bitácora 2.0</a>
         <button type="button" id="btnLogout" class="btn-portal" style="cursor:pointer; border-color:rgba(255,82,82,0.45); color:#ff8a80;" title="Cerrar sesión">🔒 Salir</button>
       </div>
     </header>
-
-    <!-- FRANJA RESUMEN RÁPIDO DE MERCADO -->
-    <div class="radar-summary-strip">
-      <div class="strip-card">
-        <div>
-          <span>💷 GBP/USD</span>
-          <div id="stripPriceGBP" style="color:#fff; font-family:var(--font-mono); font-size:15px; font-weight:700; margin-top:2px;">--</div>
-        </div>
-        <div id="stripBiasGBP" class="badge">--</div>
-      </div>
-      <div class="strip-card">
-        <div>
-          <span>🥇 XAU/USD (Oro)</span>
-          <div id="stripPriceXAU" style="color:#fff; font-family:var(--font-mono); font-size:15px; font-weight:700; margin-top:2px;">--</div>
-        </div>
-        <div id="stripBiasXAU" class="badge">--</div>
-      </div>
-      <div class="strip-card">
-        <div>
-          <span>🦘 AUD/USD</span>
-          <div id="stripPriceAUD" style="color:#fff; font-family:var(--font-mono); font-size:15px; font-weight:700; margin-top:2px;">--</div>
-        </div>
-        <div id="stripBiasAUD" class="badge">--</div>
-      </div>
-      <div class="strip-card">
-        <div>
-          <span>📅 Eventos Semanales</span>
-          <div id="stripNewsCount" style="color:var(--color-cyan); font-family:var(--font-mono); font-size:15px; font-weight:700; margin-top:2px;">--</div>
-        </div>
-        <div id="stripNewsHigh" class="badge-impact-high">0 Alto Impacto</div>
-      </div>
-    </div>
+<script>
+      /* Enlace de regreso a la Bitacora en el mismo origen */
+      (function () {
+        var a = document.getElementById("btnBitacora");
+        if (!a) return;
+        var h = location.hostname;
+        var local = h === "127.0.0.1" || h === "localhost";
+        a.href = local ? "/bitacora.html" : "https://bitacora-maro.vercel.app/";
+      })();
+    </script>
 
     <!-- NAVEGACIÓN Y FILTROS -->
     <div class="radar-header" style="margin-bottom: 20px;">
@@ -380,32 +360,16 @@
         const aud = radarData.assets.find(a => a.symbol.includes('AUD'));
 
         if (gbp) {
-          document.getElementById('stripPriceGBP').textContent = gbp.price.toFixed(5);
-          const b = document.getElementById('stripBiasGBP');
-          b.textContent = gbp.bias === 'BULLISH' ? 'COMPRA' : (gbp.bias === 'BEARISH' ? 'VENTA' : 'RANGO');
           b.className = 'badge ' + (gbp.bias === 'BULLISH' ? 'win' : (gbp.bias === 'BEARISH' ? 'loss' : ''));
         }
         if (xau) {
-          document.getElementById('stripPriceXAU').textContent = '$' + xau.price.toFixed(2);
-          const b = document.getElementById('stripBiasXAU');
-          b.textContent = xau.bias === 'BULLISH' ? 'COMPRA' : (xau.bias === 'BEARISH' ? 'VENTA' : 'RANGO');
           b.className = 'badge ' + (xau.bias === 'BULLISH' ? 'win' : (xau.bias === 'BEARISH' ? 'loss' : ''));
         }
         if (aud) {
-          document.getElementById('stripPriceAUD').textContent = aud.price.toFixed(5);
-          const b = document.getElementById('stripBiasAUD');
-          b.textContent = aud.bias === 'BULLISH' ? 'COMPRA' : (aud.bias === 'BEARISH' ? 'VENTA' : 'RANGO');
           b.className = 'badge ' + (aud.bias === 'BULLISH' ? 'win' : (aud.bias === 'BEARISH' ? 'loss' : ''));
         }
 
         if (radarData.calendar) {
-          document.getElementById('stripNewsCount').textContent = radarData.calendar.length + ' Noticias';
-          const hiCount = radarData.calendar.filter(e => e.impact === 'High').length;
-          document.getElementById('stripNewsHigh').textContent = hiCount + ' Alto Impacto';
-        }
-
-        if (radarData.last_sync) {
-          document.getElementById('radarSyncTime').textContent = '⏱️ ' + (radarData.last_sync.split(' ')[1] || radarData.last_sync);
         }
 
         renderCards();
@@ -674,6 +638,9 @@
       document.body.appendChild(p);
     })();
   </script>
+  <script src="radar_autotrade.js?v=20261208"></script>
+  <script src="rediseno.js?v=20261204" onerror="if(!this.dataset.fb){this.dataset.fb=1;var r=document.createElement('script');r.src='../rediseno.js';document.body.appendChild(r);}"></script>
+<script src="centinelas-ia.js"></script>
+<script src="medusa_ia.js"></script>
 </body>
 </html>
-

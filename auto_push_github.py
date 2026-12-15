@@ -326,9 +326,10 @@ def sync_files_to_root():
                 log(f"Error copiando {fn} a la raíz: {e}")
 
     # Sincronizar recursos también dentro de radar/ y dashboard/radar/ para despliegues de Vercel con Root Directory = radar
+    # Solo el radar antiguo de GitHub Pages (raiz radar/). El Radar nuevo vive en
+    # dashboard/radar (Vercel) y NO debe ser sobrescrito por estos assets.
     radar_dirs = [
-        os.path.join(BOT_DIR, "radar"),
-        os.path.join(DASH_DIR, "radar")
+        os.path.join(BOT_DIR, "radar")
     ]
     radar_assets = [
         "static_data.js",
@@ -353,19 +354,11 @@ def sync_files_to_root():
                 shutil.copy2(rcache, os.path.join(r_dir, "radar_data_cache.json"))
             except Exception:
                 pass
-    # Asegurar que dashboard/radar/index.html sea idéntico a radar/index.html
-    r_idx = os.path.join(BOT_DIR, "radar", "index.html")
-    d_r_idx = os.path.join(DASH_DIR, "radar", "index.html")
-    if os.path.isfile(r_idx):
-        try:
-            shutil.copy2(r_idx, d_r_idx)
-        except Exception:
-            pass
-
-    # Sincronizar Vercel Serverless Functions (radar/api/ -> api/ y dashboard/radar/api/)
+    # Sincronizar funciones serverless del radar antiguo solo a la raiz api/ (legado).
+    # Las funciones del Radar nuevo (dashboard/radar/api/) no se tocan.
     r_api_dir = os.path.join(BOT_DIR, "radar", "api")
     if os.path.isdir(r_api_dir):
-        for target_api_dir in [os.path.join(BOT_DIR, "api"), os.path.join(DASH_DIR, "radar", "api")]:
+        for target_api_dir in [os.path.join(BOT_DIR, "api")]:
             os.makedirs(target_api_dir, exist_ok=True)
             for fn in os.listdir(r_api_dir):
                 src_api = os.path.join(r_api_dir, fn)
