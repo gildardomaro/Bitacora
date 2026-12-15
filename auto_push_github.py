@@ -172,34 +172,42 @@ def ensure_git_repo():
 
         run_git(["remote", "add", GIT_REMOTE, "https://github.com/gildardomaro/Bitacora.git"])
         log("Descargando historial existente del repo...")
-        run_git(["pull", "--no-edit", "-X", "ours", GIT_REMOTE, GIT_BRANCH])
+        # pull desactivado: puede revertir archivos locales no confirmados
     else:
         repair_git_state()
 
 
 def sync_mt5_data():
-    """Extrae datos de MT5 y regenera static_data.js.
-    Si el servidor local (puerto 8080) está arriba se apoya en él; de lo contrario invoca
-    directamente el extractor de MT5 con timeout corto de sondeo."""
-    import urllib.request
+    """Refresca static_data.js desde el puente DSHBridge (sin IPC de MT5).
+
+    Antes se apoyaba en dashboard_server.sync_all_data_from_mt5(), que reconstruia
+    la lista de operaciones desde cero y, al no poder conectar con la terminal,
+    publicaba una bitacora truncada (236 operaciones hasta septiembre).
+    bitacora_refresh.py solo ANEXA lo que falta: nunca borra historial.
+    """
+    import subprocess
+    script = os.path.join(BOT_DIR, "bitacora_refresh.py")
+    if not os.path.exists(script):
+        log("Aviso: no existe bitacora_refresh.py; no se refresca la bitacora.")
+        return False
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8080/api/sync", timeout=1.5) as r:
-            body = r.read().decode()
-            log(f"API local /api/sync respondio con éxito.")
-            return True
-    except Exception:
-        # Servidor no disponible (comportamiento normal en background) -> extracción directa MT5
-        try:
-            from dashboard_server import sync_all_data_from_mt5
-            ok = sync_all_data_from_mt5()
-            if ok:
-                log("Datos MT5 extraídos y static_data.js regenerado con éxito directamente.")
-                return True
-            else:
-                log("Aviso: sync_all_data_from_mt5 retornó False.")
-        except Exception as ex_sync:
-            log(f"Error ejecutando sync_all_data_from_mt5: {ex_sync}")
-    return False
+        res = subprocess.run(
+            [sys.executable, script, "--apply"],
+            capture_output=True, text=True, timeout=180, cwd=BOT_DIR
+        )
+        salida = (res.stdout or "").strip().splitlines()
+        if salida:
+            log("bitacora_refresh: " + salida[-1])
+        if res.returncode != 0:
+            log("Aviso: bitacora_refresh salio con codigo %s" % res.returncode)
+            err = (res.stderr or "").strip().splitlines()
+            if err:
+                log("  " + err[-1])
+            return False
+        return True
+    except Exception as exc:
+        log(f"Error ejecutando bitacora_refresh: {exc}")
+        return False
 
 
 def atomic_write(filepath: str, content: str):
@@ -258,12 +266,18 @@ def sync_files_to_root():
     files_to_copy = [
         "static_data.js",
         "index.html",
+        "preview.html",
+        "preview.js",
+        "preview.css",
+        "centinelas-ia.js",
+        "medusa_ia.js",
         "app.js",
         "auth.js",
         "styles.css",
         "chart.umd.min.js",
         "lightweight-charts.standalone.production.js",
-        "logo_maro.jpg"
+        "logo_maro.jpg",
+        "radar_ai_copilot.js"
     ]
     for fn in files_to_copy:
         src = os.path.join(DASH_DIR, fn)
@@ -274,7 +288,90 @@ def sync_files_to_root():
             except Exception as e:
                 log(f"Error copiando {fn} a la raíz: {e}")
 
-    log("Archivos del dashboard sincronizados a la raíz (GitHub Pages root).")
+    # Sincronizar recursos también dentro de radar/ y dashboard/radar/ para despliegues de Vercel con Root Directory = radar
+    radar_dirs = [
+        os.path.join(BOT_DIR, "radar"),
+        os.path.join(DASH_DIR, "radar")
+    ]
+    radar_assets = [
+        "static_data.js",
+        "auth.js",
+        "styles.css",
+        "logo_maro.jpg",
+        "lightweight-charts.standalone.production.js",
+        "radar_ai_copilot.js"
+    ]
+    for r_dir in radar_dirs:
+        os.makedirs(r_dir, exist_ok=True)
+        for fn in radar_assets:
+            src_f = os.path.join(BOT_DIR, fn)
+            if os.path.isfile(src_f):
+                try:
+                    shutil.copy2(src_f, os.path.join(r_dir, fn))
+                except Exception:
+                    pass
+        rcache = os.path.join(BOT_DIR, "radar_data_cache.json")
+        if os.path.isfile(rcache):
+            try:
+                shutil.copy2(rcache, os.path.join(r_dir, "radar_data_cache.json"))
+            except Exception:
+                pass
+    # Asegurar que dashboard/radar/index.html sea idéntico a radar/index.html
+    r_idx = os.path.join(BOT_DIR, "radar", "index.html")
+    d_r_idx = os.path.join(DASH_DIR, "radar", "index.html")
+    if os.path.isfile(r_idx):
+        try:
+            shutil.copy2(r_idx, d_r_idx)
+        except Exception:
+            pass
+
+    # Sincronizar Vercel Serverless Functions (radar/api/ -> api/ y dashboard/radar/api/)
+    r_api_dir = os.path.join(BOT_DIR, "radar", "api")
+    if os.path.isdir(r_api_dir):
+        for target_api_dir in [os.path.join(BOT_DIR, "api"), os.path.join(DASH_DIR, "radar", "api")]:
+            os.makedirs(target_api_dir, exist_ok=True)
+            for fn in os.listdir(r_api_dir):
+                src_api = os.path.join(r_api_dir, fn)
+                if os.path.isfile(src_api):
+                    try:
+                        shutil.copy2(src_api, os.path.join(target_api_dir, fn))
+                    except Exception:
+                        pass
+
+    log("Archivos del dashboard sincronizados a la raíz y subcarpeta radar/ (GitHub Pages & Vercel).")
+
+
+
+
+def _norm_static(txt: str) -> str:
+    """Quita solo las marcas de tiempo para comparar datos reales."""
+    return re.sub(r'"(generated_at|last_sync|synced_at)":"[^"]*"', '', txt)
+
+
+def datos_sin_cambios() -> bool:
+    """True si las operaciones/cuentas no cambiaron respecto a lo publicado.
+
+    Evita commits cada 30 min cuando lo unico que cambio es la hora de sync.
+    """
+    rutas = [
+        "dashboard/static_data.js",
+        "static_data.js",
+        "dashboard/radar/static_data.js",
+        "radar/static_data.js",
+    ]
+    for rel in rutas:
+        actual = os.path.join(BOT_DIR, rel)
+        rc, head, _ = run_git(["show", "HEAD:" + rel])
+        if rc != 0 or not os.path.isfile(actual):
+            return False
+        try:
+            a = _norm_static(open(actual, "r", encoding="utf-8", errors="replace").read())
+            b = _norm_static(head)
+        except Exception:
+            return False
+        if a != b:
+            return False
+    return True
 
 
 def git_push():
@@ -282,10 +379,21 @@ def git_push():
     repair_git_state()
     sync_files_to_root()
 
+    if "--force" not in sys.argv and datos_sin_cambios():
+        log("Datos sin cambios reales (solo marcas de tiempo). No se publica.")
+        return True
+
     # Stage selectivo de archivos de visualización
     files_to_stage = [
+        "auto_push_github.py",
         "dashboard/",
+        "api/",
         "index.html",
+        "preview.html",
+        "preview.js",
+        "preview.css",
+        "centinelas-ia.js",
+        "medusa_ia.js",
         "static_data.js",
         "app.js",
         "auth.js",
@@ -295,6 +403,8 @@ def git_push():
         "logo_maro.jpg",
         "radar/",
         "radar_data_cache.json",
+        "radar_ai_copilot.js",
+        "vercel.json",
         "VER_DASHBOARD_LOCAL.html"
     ]
     
