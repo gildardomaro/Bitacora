@@ -1,0 +1,11 @@
+{
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(.*)(static_data\\.js|preview\\.js|preview\\.css|centinelas-ia\\.js|medusa_ia\\.js|index\\.html|preview\\.html)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    }
+  ]
+}
