@@ -177,6 +177,47 @@
   let emaSlowSeries = null;
   let currentTf = "M15";
   let chartCandles = [];
+  // Entradas reales ejecutadas por el motor (marcadores CENTINELA)
+  let centinelaEntradas = [];
+
+  async function cargarEntradasCentinela() {
+    try {
+      const r = await fetch("/api/centinela/entradas", { cache: "no-store" });
+      const j = await r.json();
+      centinelaEntradas = (j && j.entradas) || [];
+    } catch (_) {
+      centinelaEntradas = [];
+    }
+    try { drawSmcOverlay(); } catch (_) {}
+  }
+
+  function marcadoresCentinela() {
+    const sym = (currentAssetKey || "").replace("/", "").toUpperCase();
+    const SEG = { M1: 60, M5: 300, M15: 900, M30: 1800, H1: 3600, H4: 14400 };
+    const tfSeg = SEG[String(currentTf || "M5").toUpperCase()] || 300;
+    const tiempos = new Set((chartCandles || []).map((c) => Number(c.time)));
+    const salida = [];
+    centinelaEntradas
+      .filter((e) => !e.symbol || sym.indexOf(String(e.symbol).toUpperCase().slice(0, 3)) === 0)
+      .filter((e) => e.epoch > 0)
+      .forEach((e) => {
+        let t = Math.floor(e.epoch / tfSeg) * tfSeg;
+        if (!tiempos.has(t)) {
+          if (tiempos.has(t - tfSeg)) t = t - tfSeg;
+          else if (tiempos.has(t + tfSeg)) t = t + tfSeg;
+          else return;   // la entrada cae fuera del histórico visible
+        }
+        salida.push({
+          time: t,
+          position: e.type === "BUY" ? "belowBar" : "aboveBar",
+          color: e.type === "BUY" ? "#00e676" : "#ff2d55",
+          shape: e.type === "BUY" ? "arrowUp" : "arrowDown",
+          text: "CENTINELA " + e.type
+        });
+      });
+    return salida;
+  }
+
   let smcAnalysis = { orderBlocks: [], bslSwing: null, sslSwing: null, eqMid: null, markers: [] };
   let showOB = true;
   let showLiq = true;
@@ -387,7 +428,7 @@
 
     .copilot-cockpit-grid {
       display: grid;
-      grid-template-columns: 1fr 370px;
+      grid-template-columns: 1fr;
       gap: 16px;
     }
     @media (max-width: 1024px) {
@@ -565,7 +606,7 @@
     .copilot-master-panel.cp-expanded .copilot-cockpit-grid {
       flex: 1;
       min-height: 0;
-      grid-template-columns: 1fr 355px;
+      grid-template-columns: 1fr;
       gap: 12px;
     }
     .copilot-master-panel.cp-expanded .cp-tv-box {
@@ -929,45 +970,6 @@
             </div>
           </div>
 
-          <div class="cp-orb-box">
-            <div class="cp-orb-wrap">
-              <canvas id="cpOrbCanvas" width="380" height="380" style="width:100%; height:100%;"></canvas>
-            </div>
-            <div class="cp-status-pill" id="cpStatusPill">● Analista IA GBP/USD Lista</div>
-
-            <div class="cp-speech-area">
-              <div class="cp-user-q" id="cpUserQ"></div>
-              <div class="cp-ai-a" id="cpAiA">"Selecciona GBP/USD, Oro o AUD/USD arriba y haz clic en el micrófono o en un botón para escuchar el análisis institucional."</div>
-            </div>
-
-            <button class="cp-btn-mic" id="cpBtnMic">
-              <span>🎙️</span>
-              <span id="cpMicLabel">Hablar con la IA (Voz en Vivo)</span>
-            </button>
-
-            <div class="cp-input-row">
-              <input type="text" class="cp-text-input" id="cpTextInput" placeholder="Pregunta sobre el activo seleccionado (o menciona Oro, Libra, AUD)..." />
-              <button class="cp-btn-send" id="cpBtnSend">Enviar</button>
-            </div>
-
-            <div class="cp-quick-list">
-              <div class="cp-q-btn" data-cp-q="REPORT">
-                <span id="cpQuick1Lbl">💷 Informe Completo del Radar GBP/USD</span><span>🔊</span>
-              </div>
-              <div class="cp-q-btn" data-cp-q="OB_LIQ">
-                <span>📦 Analizar Order Blocks (OB) y BSL/SSL</span><span>🔊</span>
-              </div>
-              <div class="cp-q-btn" data-cp-q="CONTRACTS">
-                <span>💧 Libro de Órdenes y Contratos Compra/Venta</span><span>🔊</span>
-              </div>
-              <div class="cp-q-btn" data-cp-q="TRENDS">
-                <span>📊 Tendencia desde H4 hasta M5</span><span>🔊</span>
-              </div>
-              <div class="cp-q-btn" data-cp-q="SETUP">
-                <span>🧠 ¿Comprar o Vender Ahora? (Setup)</span><span>🔊</span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     `;
@@ -1053,6 +1055,814 @@
         if (isUserAuthenticated()) loadChartCandles(currentTf, true);
       }, 15000);
     }
+    iniciarTickTiempoReal();
+  }
+
+  /* ---------------- Tick en tiempo real del gráfico -------------------
+     Cada 3 s pide SOLO el precio (respuesta de ~200 bytes) y actualiza la
+     vela en curso. No vuelve a pedir las 300 velas: eso sigue cada 15 s. */
+  const CPF_TF_SEGUNDOS = { M1: 60, M5: 300, M15: 900, M30: 1800, H1: 3600, H4: 14400 };
+  // Intervalo del tick de precio: FIJO en 3 s (decisión del trader).
+  // No se expone en la interfaz para que no se cambie por accidente.
+  const CPF_TICK_MS = 3000;
+  let _cpfTickTimer = null;
+  let _cpfTickBusy = false;
+  let _cpfNuevaVela = null;
+
+  async function tickTiempoReal() {
+    if (_cpfTickBusy || document.hidden || !isUserAuthenticated()) return;
+    if (!candleSeries || !chartCandles.length) return;
+
+    _cpfTickBusy = true;
+    try {
+      const inst = getActiveInst();
+      const d = await fetchOandaProxy("action=price&instrument=" + encodeURIComponent(inst.raw));
+      if (!d || !d.success) return;
+      const precio = Number(d.mid);
+      if (!Number.isFinite(precio)) return;
+
+      const ahora = Number(d.time) || Math.floor(Date.now() / 1000);
+      const seg = CPF_TF_SEGUNDOS[currentTf] || 60;
+      const inicioVela = Math.floor(ahora / seg) * seg;
+      const ultima = chartCandles[chartCandles.length - 1];
+
+      if (ultima && ultima.time === inicioVela) {
+        const vela = {
+          time: ultima.time,
+          open: ultima.open,
+          high: Math.max(ultima.high, precio),
+          low: Math.min(ultima.low, precio),
+          close: precio
+        };
+        chartCandles[chartCandles.length - 1] = vela;
+        try { candleSeries.update(vela); } catch (_) {}
+        const pill = document.getElementById("cpPricePill");
+        if (pill) pill.textContent = inst.shortTitle + ": " + precio.toFixed(inst.digits);
+      } else if (ultima && inicioVela > ultima.time) {
+        // Cambió la vela: se piden las velas (el refresco normal la agrega)
+        clearTimeout(_cpfNuevaVela);
+        _cpfNuevaVela = setTimeout(() => loadChartCandles(currentTf, true), 500);
+      }
+    } catch (_) {
+      /* silencioso: el refresco de 15 s mantiene el gráfico al día */
+    } finally {
+      _cpfTickBusy = false;
+    }
+  }
+
+  function iniciarTickTiempoReal() {
+    if (_cpfTickTimer) return;
+    _cpfTickTimer = setInterval(tickTiempoReal, CPF_TICK_MS);
+    tickTiempoReal();
+  }
+
+  let _agentBase = null;
+  let agentHistory = [];
+
+  /** Foto compacta del estado del Radar que el agente usa como datos frescos. */
+  function buildMercadoSnapshot() {
+    const lista = [];
+    Object.keys(liveAssetsMap).forEach((k) => {
+      if (liveAssetsMap[k]) lista.push(liveAssetsMap[k]);
+    });
+    const base = getAssetData(currentAssetKey) || lista[0] || null;
+    const activo = base
+      ? Object.assign({}, base, {
+          technical_smc: Object.assign({}, base.technical_smc || {}, smcAnalysis || {})
+        })
+      : null;
+    const cal = (typeof radarData !== "undefined" && radarData && radarData.calendar) || [];
+    return {
+      activo: activo,
+      activos: lista,
+      timeframe: currentTf,
+      calendario: cal,
+      actualizado: new Date().toISOString()
+    };
+  }
+
+  /** Pregunta al agente del Radar con function calling. */
+  async function askRadarAgent(questionText) {
+    if (!isUserAuthenticated()) return null;
+    if (_agentBase === "") return null;
+    const candidatos = _agentBase ? [_agentBase] : ["api/agent", "../api/agent"];
+    const modo = cpfModo === "deep" ? "deep" : "fast";
+    const r = await fetchJsonFromCandidates(candidatos, {
+      method: "POST",
+      headers: getAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        message: questionText,
+        mode: modo,
+        context: { activo: currentAssetKey, timeframe: currentTf, vista: "radar" },
+        history: agentHistory.slice(-6),
+        mercado: buildMercadoSnapshot()
+      })
+    });
+    if (r.ok && r.data && r.data.success && r.data.text) {
+      if (!_agentBase) _agentBase = r.url;
+      agentHistory.push({ role: "user", text: questionText });
+      agentHistory.push({ role: "assistant", text: r.data.text });
+      if (agentHistory.length > 12) agentHistory = agentHistory.slice(-12);
+      return r.data;
+    }
+    if (_agentBase === null) _agentBase = "";
+    return null;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Aura — agente flotante del Radar                                    */
+  /* Diseño portado tal cual de la Bitacora 2.0 (preview.html/css)       */
+  /* ------------------------------------------------------------------ */
+
+  let cpfAbierto = false;
+  let cpfVozOn = true;
+  let cpfModo = "fast";
+  let _auraTalkTimer = null;
+
+  try {
+    cpfVozOn = localStorage.getItem("MARO_AURA_VOZ") !== "0";
+    cpfModo = localStorage.getItem("MARO_AURA_MODO") === "deep" ? "deep" : "fast";
+  } catch (_) {}
+
+  function auraEsc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function auraInline(s) {
+    return s
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/#(\d{5,})/g, '<button class="tk" data-ticket="$1">#$1</button>');
+  }
+
+  function auraMd(text) {
+    const lines = auraEsc(text).split("\n");
+    const out = [];
+    let list = null;
+    const flush = () => {
+      if (list) { out.push("<ul>" + list.join("") + "</ul>"); list = null; }
+    };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { flush(); continue; }
+      if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { flush(); out.push("<hr>"); continue; }
+      if (/^#{1,4}\s+/.test(line)) {
+        flush();
+        out.push("<h4>" + auraInline(line.replace(/^#{1,4}\s+/, "")) + "</h4>");
+        continue;
+      }
+      if (/^[-*•·]\s+/.test(line) || /^\d+[.)]\s+/.test(line)) {
+        if (!list) list = [];
+        list.push("<li>" + auraInline(line.replace(/^[-*•·]\s+/, "").replace(/^\d+[.)]\s+/, "")) + "</li>");
+        continue;
+      }
+      flush();
+      out.push("<p>" + auraInline(line) + "</p>");
+    }
+    flush();
+    return out.join("");
+  }
+
+  function auraSetStatus(txt) {
+    const el = document.getElementById("coStatus");
+    if (el) el.textContent = txt;
+  }
+
+  function auraCtx() {
+    const el = document.getElementById("coCtx");
+    if (!el) return;
+    const inst = getActiveInst();
+    const d = getAssetData(currentAssetKey) || {};
+    const precio = d.price != null ? Number(d.price).toFixed(inst.digits) : "—";
+    el.innerHTML =
+      "<span>Activo <b>" + auraEsc(inst.shortTitle) + "</b></span>" +
+      "<span>Temporalidad <b>" + auraEsc(currentTf) + "</b></span>" +
+      "<span>Precio <b>" + precio + "</b></span>";
+  }
+
+  function auraScroll() {
+    const box = document.getElementById("coMsgs");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  function auraAppend(role, html, opts) {
+    const box = document.getElementById("coMsgs");
+    if (!box) return null;
+    const div = document.createElement("div");
+    div.className = "msg " + role + (opts && opts.err ? " err" : "");
+    div.innerHTML = html;
+    box.appendChild(div);
+    if (role === "user") auraScroll();
+    return div;
+  }
+
+  function auraTyping(label) {
+    const el = auraAppend("bot", '<div class="typing"><i></i><i></i><i></i><span>' + auraEsc(label || "consultando…") + "</span></div>");
+    auraScroll();
+    return el;
+  }
+
+  function auraChips() {
+    return (
+      '<div class="chips">' +
+      '<button class="chip" data-cp-q="REPORT">Informe del Radar</button>' +
+      '<button class="chip" data-cp-q="SETUP">¿Comprar o vender?</button>' +
+      '<button class="chip" data-cp-q="OB_LIQ">Order Blocks y liquidez</button>' +
+      '<button class="chip" data-cp-q="TRENDS">Tendencias H4-M5</button>' +
+      '<button class="chip" data-cp-q="CONTRACTS">Libro de órdenes</button>' +
+      "</div>"
+    );
+  }
+
+  function auraBienvenida() {
+    const box = document.getElementById("coMsgs");
+    if (!box) return;
+    box.innerHTML =
+      '<div class="msg bot"><p>Hola, soy <strong>Centinela</strong>. Consulto el mercado del Radar, tu cuenta y tus operaciones antes de responder.</p>' +
+      "<p>Pregúntame por niveles, liquidez, riesgo o rendimiento.</p>" +
+      auraChips() +
+      "</div>";
+  }
+
+  function auraEl() {
+    return document.getElementById("cpfAura");
+  }
+
+  /** Voz con el personaje animado (boca y balanceo mientras habla). */
+  function auraHablar(texto) {
+    auraDetenerVoz(false);
+    if (!cpfVozOn) return;
+    const arena = auraEl();
+    if (arena) arena.classList.add("talking");
+    try {
+      speakWithBrowserTTS(texto);
+    } catch (_) {}
+    const fin = () => {
+      const speaking = "speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      if (!speaking) {
+        if (arena) arena.classList.remove("talking");
+        clearInterval(_auraTalkTimer);
+        _auraTalkTimer = null;
+      }
+    };
+    clearInterval(_auraTalkTimer);
+    _auraTalkTimer = setInterval(fin, 400);
+    setTimeout(fin, Math.min(20000, 2500 + String(texto || "").length * 70));
+  }
+
+  function auraDetenerVoz(silenciar) {
+    clearInterval(_auraTalkTimer);
+    _auraTalkTimer = null;
+    const arena = auraEl();
+    if (arena) arena.classList.remove("talking");
+    if (silenciar && "speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+  }
+
+  function auraSetVoz(on) {
+    cpfVozOn = !!on;
+    try { localStorage.setItem("MARO_AURA_VOZ", cpfVozOn ? "1" : "0"); } catch (_) {}
+    const btn = document.getElementById("voiceBtn");
+    if (btn) {
+      btn.classList.toggle("on", cpfVozOn);
+      btn.classList.toggle("off", !cpfVozOn);
+      btn.setAttribute("aria-pressed", cpfVozOn ? "true" : "false");
+      btn.title = cpfVozOn ? "Voz activada · clic para silenciar" : "Voz desactivada · clic para activar";
+    }
+    const lbl = document.getElementById("voiceLabel");
+    if (lbl) lbl.textContent = cpfVozOn ? "Voz ON" : "Voz OFF";
+    if (!cpfVozOn) auraDetenerVoz(true);
+  }
+
+  function auraSetModo(modo) {
+    cpfModo = modo === "deep" ? "deep" : "fast";
+    try { localStorage.setItem("MARO_AURA_MODO", cpfModo); } catch (_) {}
+    const box = document.getElementById("coMode");
+    if (box) {
+      box.querySelectorAll("button").forEach((b) => {
+        b.classList.toggle("on", b.getAttribute("data-mode") === cpfModo);
+      });
+    }
+  }
+
+  /** Estado del personaje: idle | thinking | listening | speaking */
+  function auraEstado(st) {
+    const arena = auraEl();
+    if (!arena) return;
+    arena.classList.toggle("thinking", st === "thinking" || st === "listening");
+    if (st !== "speaking") arena.classList.remove("talking");
+  }
+
+
+  /* ---------- barra de estado del centinela dentro del panel ---------- */
+  async function refrescarEstadoPanel() {
+    try {
+      const r = await fetch("/api/centinela", { cache: "no-store" });
+      const j = await r.json();
+      const e = j && j.estado;
+      if (!e) return;
+      const set = (id, txt, color) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = txt;
+        if (color) el.style.color = color;
+      };
+      set("cpfEMotor", e.activo ? "ACTIVO" : "PAUSADO", e.activo ? "#00e676" : "#ff5252");
+      const g = (e.spread && e.spread.GBPUSD) || {};
+      const o = (e.spread && e.spread.XAUUSD) || {};
+      set("cpfESpread", `GBP ${g.mediana ?? "?"}→${g.limite ?? "?"} · Oro ${o.mediana ?? "?"}→${o.limite ?? "?"}`, "#9ff3ff");
+      set("cpfEIA", e.iaActiva ? "encendida" : "apagada", e.iaActiva ? "#00e676" : "#ffb020");
+      const d = e.ultimaDecision;
+      set("cpfEUlt", d ? `${d.decision}` : "sin análisis", "#cfe9ff");
+    } catch (_) {}
+  }
+
+  function auraAbrir(abrir) {
+    const wrap = document.getElementById("cpFloatAgent");
+    if (!wrap) return;
+    cpfAbierto = abrir === undefined ? !wrap.classList.contains("cpf-open") : !!abrir;
+    wrap.classList.toggle("cpf-open", cpfAbierto);
+    if (cpfAbierto) {
+      wrap.classList.remove("cpf-news");
+      const bubble = document.getElementById("cpfBubble");
+      if (bubble) bubble.classList.add("hide");
+      auraCtx();
+      setTimeout(() => {
+        const inp = document.getElementById("cpTextInput");
+        if (inp) inp.focus({ preventScroll: true });
+      }, 120);
+    } else {
+      auraDetenerVoz(true);
+    }
+  }
+
+  function mountFloatingAgent() {
+    cargarEntradasCentinela();
+    refrescarEstadoPanel();
+    setInterval(refrescarEstadoPanel, 15000);
+    setInterval(cargarEntradasCentinela, 60000);
+    if (document.getElementById("cpFloatAgent")) return;
+
+    const style = document.createElement("style");
+    style.textContent = `
+      /* ===================== contenedor ===================== */
+      #cpFloatAgent { position: fixed; right: 14px; bottom: 0; z-index: 99999;
+        width: 172px; font-family: 'Outfit', system-ui, sans-serif; }
+
+      /* ===================== Aura (personaje) ===================== */
+      .aura { position: relative; width: 100%; pointer-events: none; }
+      .aura::before {
+        content: ""; position: absolute; inset: -24px -16px -10px;
+        background: radial-gradient(closest-side at 55% 48%, rgba(4,8,14,.92), rgba(4,8,14,.55) 62%, transparent 80%);
+        filter: blur(4px); z-index: -1; pointer-events: none; }
+      .aura-btn { position: relative; display: block; width: 100%; padding: 0;
+        border: 0; background: none; cursor: grab; pointer-events: auto; touch-action: none; }
+      .aura-btn:active { cursor: grabbing; }
+      .aura-fig { width: 100%; height: auto; display: block; overflow: visible;
+        animation: aura-float 4.6s ease-in-out infinite; transform-origin: 50% 90%;
+        filter: drop-shadow(0 20px 26px rgba(0,229,255,.16)); transition: filter .2s ease; }
+      .aura-btn:hover .aura-fig { filter: drop-shadow(0 20px 36px rgba(0,229,255,.34)); }
+      .aura-btn:focus-visible { outline: 2px solid rgba(0,229,255,.6); outline-offset: 4px; border-radius: 24px; }
+      .aura-glow { animation: aura-glow 3.4s ease-in-out infinite; }
+      .aura-hair { animation: aura-hair 5.6s ease-in-out infinite; transform-origin: 100px 78px; }
+      .aura-eye { transform-box: fill-box; transform-origin: center; animation: aura-blink 5.4s infinite; }
+      .aura-mouth { transform-box: fill-box; transform-origin: center; }
+      .aura.talking .aura-fig { animation: aura-float 4.6s ease-in-out infinite, aura-bob .9s ease-in-out infinite; }
+      .aura.talking .aura-mouth { animation: aura-talk .26s ease-in-out infinite alternate; }
+      .aura-dots { position: absolute; left: 50%; top: -4px; transform: translateX(-50%);
+        display: none; gap: 4px; align-items: center; padding: 6px 10px; border-radius: 999px;
+        background: rgba(8,13,21,.94); border: 1px solid rgba(0,229,255,.35);
+        box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+      .aura.thinking .aura-dots { display: flex; }
+      .aura-dots i { width: 5px; height: 5px; border-radius: 50%; background: #00e5ff; animation: aura-dot 1s infinite; }
+      .aura-dots i:nth-child(2) { animation-delay: .15s; }
+      .aura-dots i:nth-child(3) { animation-delay: .3s; }
+
+      .aura-bubble { position: absolute; right: 120px; bottom: 136px; width: 238px;
+        pointer-events: auto; cursor: pointer;
+        background: linear-gradient(180deg, rgba(13,20,32,.98), rgba(8,12,20,.98));
+        border: 1px solid rgba(0,229,255,.32); border-radius: 14px; padding: 11px 13px;
+        box-shadow: 0 18px 46px rgba(0,0,0,.55);
+        transition: opacity .2s ease, transform .2s ease; }
+      .aura-bubble::after { content: ""; position: absolute; right: -13px; bottom: 28px;
+        border: 6px solid transparent; border-left-color: rgba(0,229,255,.32); }
+      .aura-bubble strong { display: flex; align-items: center; gap: 6px; font-size: 12px;
+        color: #d9fbff; margin-bottom: 3px; }
+      .aura-bubble strong i { width: 6px; height: 6px; border-radius: 50%; background: #00e676;
+        box-shadow: 0 0 8px #00e676; }
+      .aura-bubble p { font-size: 11.5px; line-height: 1.45; color: #b6cede; margin: 0; }
+      .aura-bubble em { display: block; margin-top: 6px; font-style: normal; font-size: 10px; color: #00e5ff; }
+      .aura-bubble.hide, #cpFloatAgent.cpf-open .aura-bubble { opacity: 0; transform: translateY(8px); pointer-events: none; }
+      #cpFloatAgent.cpf-news .aura-bubble:not(.hide) strong i { animation: aura-dot 1s infinite; }
+
+      @keyframes aura-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+      @keyframes aura-bob { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-3px) rotate(-.6deg)} }
+      @keyframes aura-glow { 0%,100%{opacity:.5} 50%{opacity:1} }
+      @keyframes aura-hair { 0%,100%{transform:rotate(0)} 50%{transform:rotate(-1.1deg)} }
+      @keyframes aura-blink { 0%,91%,100%{transform:scaleY(1)} 94%{transform:scaleY(.08)} }
+      @keyframes aura-talk { from{transform:scaleY(.45)} to{transform:scaleY(1.6)} }
+      @keyframes aura-dot { 0%,100%{opacity:.25;transform:translateY(0)} 50%{opacity:1;transform:translateY(-2px)} }
+      @media (prefers-reduced-motion: reduce) {
+        .aura-fig,.aura-glow,.aura-hair,.aura-eye,.aura-mouth { animation: none !important; } }
+
+      /* ===================== panel de chat ===================== */
+      .cpf-estado {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(0, 255, 102, .18);
+    background: linear-gradient(180deg, rgba(0, 255, 102, .07), rgba(0, 0, 0, 0));
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+  }
+  .cpf-e-row { display: flex; justify-content: space-between; gap: 6px; }
+  .cpf-e-k { color: #4d6b5c; letter-spacing: .08em; }
+  .cpf-e-v { color: #9ff3ff; font-weight: 700; text-align: right; }
+  .cpf-panel { position: absolute; right: 0; bottom: calc(100% + 6px);
+        width: 384px; height: min(620px, calc(100vh - 190px));
+        display: none; flex-direction: column; overflow: hidden;
+        border: 1px solid rgba(0,229,255,.28); border-radius: 18px;
+        background: linear-gradient(180deg, #0a1019, #060a11);
+        box-shadow: 0 30px 80px rgba(0,0,0,.66), 0 0 0 1px rgba(0,229,255,.06);
+        animation: cpfIn .22s ease-out; }
+      #cpFloatAgent.cpf-open .cpf-panel { display: flex; }
+      #cpFloatAgent.cpf-open.cpf-flip .cpf-panel { bottom: auto; top: calc(100% + 10px); }
+
+      .co-head { display: flex; align-items: center; justify-content: space-between;
+        padding: 13px 13px 11px; border-bottom: 1px solid rgba(255,255,255,.08); flex: 0 0 auto;
+        background: linear-gradient(180deg, rgba(0,229,255,.07), transparent); }
+      .co-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .co-brand strong { display: block; font-size: 13.5px; color: #eaf6ff; }
+      .co-brand small { display: block; font-size: 10px; color: #64869b; margin-top: 2px;
+        font-family: 'JetBrains Mono', monospace; }
+      .co-ava { width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto; overflow: hidden;
+        border: 1px solid rgba(0,229,255,.4);
+        background: radial-gradient(circle at 50% 30%, #123 0%, #060b14 75%);
+        box-shadow: 0 0 16px rgba(0,229,255,.28); }
+      .co-ava svg { width: 100%; height: 100%; display: block; }
+      .co-head-actions { display: flex; align-items: center; gap: 5px; }
+      .co-ico { height: 30px; min-width: 30px; display: flex; align-items: center; justify-content: center;
+        gap: 6px; padding: 0 9px; background: rgba(255,255,255,.03);
+        border: 1px solid rgba(255,255,255,.1); border-radius: 8px; color: #64869b;
+        cursor: pointer; font: inherit; font-size: 10px; letter-spacing: .03em; }
+      .co-ico:hover { color: #b9ecff; border-color: rgba(0,229,255,.4); }
+      .co-ico.on { color: #9beeff; border-color: rgba(0,229,255,.42);
+        background: rgba(0,229,255,.1); box-shadow: 0 0 14px rgba(0,229,255,.16); }
+      .co-ico.off svg .wave { display: none; }
+      .co-ico.off svg .slash { display: inline; }
+      .co-close { background: transparent; border: 0; color: #64869b; font-size: 15px;
+        cursor: pointer; padding: 4px 8px; border-radius: 7px; }
+      .co-close:hover { background: rgba(255,255,255,.06); color: #eaf6ff; }
+
+      .co-ctx { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+        padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,.07);
+        font-size: 10px; color: #64869b; background: rgba(255,255,255,.015); }
+      .co-ctx b { color: #a9c4d4; font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; }
+
+      .co-msgs { flex: 1; overflow-y: auto; padding: 14px 12px 6px;
+        display: flex; flex-direction: column; gap: 10px;
+        scrollbar-width: thin; scrollbar-color: rgba(0,229,255,.3) transparent; }
+      .co-msgs::-webkit-scrollbar { width: 6px; }
+      .co-msgs::-webkit-scrollbar-thumb { background: rgba(0,229,255,.25); border-radius: 6px; }
+
+      .msg { max-width: 94%; padding: 9px 11px; border-radius: 11px; font-size: 12.5px;
+        line-height: 1.5; overflow-wrap: anywhere; }
+      .msg.user { align-self: flex-end; background: rgba(0,229,255,.13);
+        border: 1px solid rgba(0,229,255,.3); color: #eafcff; }
+      .msg.bot { align-self: flex-start; background: rgba(255,255,255,.035);
+        border: 1px solid rgba(255,255,255,.08); color: #cfe4f0; }
+      .msg.bot p { margin: 0 0 7px; }
+      .msg.bot p:last-child { margin-bottom: 0; }
+      .msg.bot strong { color: #a9f2ff; }
+      .msg.bot h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em;
+        color: #00e5ff; margin: 9px 0 5px; }
+      .msg.bot ul { margin: 3px 0 7px; padding-left: 16px; }
+      .msg.bot li { margin: 2px 0; }
+      .msg.bot code { background: rgba(0,229,255,.12); color: #a5f3fc; padding: 1px 4px;
+        border-radius: 4px; font-size: 11px; }
+      .msg.bot hr { border: 0; border-top: 1px solid rgba(255,255,255,.09); margin: 8px 0; }
+      .msg.err { border-color: rgba(255,45,85,.45); background: rgba(60,8,20,.45); }
+
+      .tk { background: rgba(0,229,255,.13); border: 1px solid rgba(0,229,255,.35);
+        color: #9beeff; border-radius: 999px; padding: 1px 6px; font-size: 10.5px;
+        font-family: 'JetBrains Mono', monospace; cursor: pointer; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+      .chip { background: rgba(255,255,255,.04); border: 1px solid rgba(0,229,255,.25);
+        color: #b9ecff; border-radius: 999px; padding: 5px 9px; font: inherit;
+        font-size: 11px; cursor: pointer; }
+      .chip:hover { background: rgba(0,229,255,.12); border-color: rgba(0,229,255,.5); }
+      .tools { margin-top: 8px; font-size: 10px; color: #64869b; }
+      .tools summary { cursor: pointer; list-style: none; display: inline-flex; gap: 5px;
+        padding: 2px 7px; border: 1px dashed rgba(255,255,255,.16); border-radius: 999px; }
+      .tools summary::-webkit-details-marker { display: none; }
+      .tool-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0;
+        font-family: 'JetBrains Mono', monospace; border-bottom: 1px dotted rgba(255,255,255,.06); }
+      .typing { display: flex; gap: 4px; align-items: center; font-size: 11px; color: #64869b; }
+      .typing i { width: 5px; height: 5px; border-radius: 50%; background: #00e5ff;
+        opacity: .4; animation: cpfBlink 1s infinite; }
+      .typing i:nth-child(2) { animation-delay: .15s; }
+      .typing i:nth-child(3) { animation-delay: .3s; }
+
+      .co-form { flex: 0 0 auto; display: flex; gap: 7px; align-items: flex-end;
+        padding: 10px 12px 6px; border-top: 1px solid rgba(255,255,255,.08); }
+      .co-form textarea { flex: 1; resize: none; min-height: 38px; max-height: 110px;
+        background: rgba(255,255,255,.04); color: #eaf6ff;
+        border: 1px solid rgba(255,255,255,.14); border-radius: 9px;
+        padding: 9px 10px; font: inherit; font-size: 12.5px; outline: none; }
+      .co-form textarea:focus { border-color: rgba(0,229,255,.5); }
+      .co-form button { width: 38px; height: 38px; border-radius: 9px; cursor: pointer;
+        border: 1px solid rgba(0,229,255,.4);
+        background: linear-gradient(135deg, rgba(0,229,255,.25), rgba(0,230,118,.15));
+        color: #eafcff; font-size: 15px; }
+      .co-form button:disabled { opacity: .4; cursor: default; }
+      .co-foot { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+        padding: 0 12px 10px; font-size: 9.5px; color: #64869b; }
+      .co-mode { display: flex; gap: 2px; background: rgba(255,255,255,.04);
+        border: 1px solid rgba(255,255,255,.1); border-radius: 999px; padding: 2px; }
+      .co-mode button { background: transparent; border: 0; color: #64869b; font: inherit;
+        font-size: 9.5px; padding: 4px 8px; border-radius: 999px; cursor: pointer; }
+      .co-mode button.on { background: rgba(0,229,255,.15); color: #a9f2ff; }
+
+      @keyframes cpfIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+      @keyframes cpfBlink { 0%,100%{opacity:.25;transform:translateY(0)} 50%{opacity:1;transform:translateY(-2px)} }
+      @media (max-width: 640px) {
+        #cpFloatAgent { width: 128px; }
+        .cpf-panel { width: min(94vw, 384px); height: min(70vh, 560px); }
+        .aura-bubble { display: none; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    const wrap = document.createElement("div");
+    wrap.id = "cpFloatAgent";
+    wrap.innerHTML = `
+      <div class="cpf-panel" id="cpfPanel" role="dialog" aria-label="Centinela del motor">
+        <div class="cpf-estado" id="cpfEstado">
+          <div class="cpf-e-row"><span class="cpf-e-k">MOTOR</span><span class="cpf-e-v" id="cpfEMotor">…</span></div>
+          <div class="cpf-e-row"><span class="cpf-e-k">SPREAD</span><span class="cpf-e-v" id="cpfESpread">…</span></div>
+          <div class="cpf-e-row"><span class="cpf-e-k">IA</span><span class="cpf-e-v" id="cpfEIA">…</span></div>
+          <div class="cpf-e-row"><span class="cpf-e-k">ÚLTIMA</span><span class="cpf-e-v" id="cpfEUlt">…</span></div>
+        </div>
+        <div class="co-head" id="cpfHead">
+          <div class="co-brand">
+            <div class="co-ava">
+              <svg viewBox="0 0 60 60" aria-hidden="true">
+                <rect width="60" height="60" fill="#04120a" />
+                <path d="M30 12c-9 0-14 7-14 16 0 4 1 7 3 9l-4 11h30l-4-11c2-2 3-5 3-9 0-9-5-16-14-16z" fill="#0b2416" stroke="#00ff66" stroke-width="1.2" />
+                <ellipse cx="25" cy="28" rx="2.6" ry="1.6" fill="#8dffb0" />
+                <ellipse cx="35" cy="28" rx="2.6" ry="1.6" fill="#8dffb0" />
+                <path d="M25 34q5 3 10 0" stroke="rgba(0,255,102,.7)" stroke-width="1.4" fill="none" stroke-linecap="round" />
+                <rect x="8" y="6" width="1.6" height="16" fill="rgba(0,255,102,.5)" />
+                <rect x="50" y="2" width="1.6" height="20" fill="rgba(0,255,102,.4)" />
+              </svg>
+            </div>
+            <div>
+              <strong>Aura</strong>
+              <small id="coStatus">conectando…</small>
+            </div>
+          </div>
+          <div class="co-head-actions">
+            <button class="co-ico" id="cpBtnMic" type="button" title="Hablar con Aura (voz)">🎙️</button>
+            <button class="co-ico on" id="voiceBtn" type="button" aria-pressed="true" title="Voz activada · clic para silenciar">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <path d="M4 9v6h4l5 4V5L8 9H4z" />
+                <path class="wave" d="M16 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" />
+                <path class="wave" d="M18.4 6a8.6 8.6 0 0 1 0 12" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" />
+                <path class="slash" d="M4 4l16 16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" />
+              </svg>
+              <span id="voiceLabel">Voz ON</span>
+            </button>
+            <button class="co-close" id="cpfClose" type="button" title="Cerrar">✕</button>
+          </div>
+        </div>
+
+        <div class="co-ctx" id="coCtx"></div>
+        <div class="co-msgs" id="coMsgs"></div>
+
+        <form class="co-form" id="coForm">
+          <textarea id="cpTextInput" rows="1" placeholder="Pregúntame por tus operaciones, tus notas o el mercado…"></textarea>
+          <button type="submit" id="cpBtnSend" title="Enviar">➤</button>
+        </form>
+
+        <div class="co-foot">
+          <div class="co-mode" id="coMode">
+            <button type="button" data-mode="fast">⚡ Rápido</button>
+            <button type="button" data-mode="deep">🧠 Profundo</button>
+          </div>
+          <span>Enter envía</span>
+        </div>
+      </div>
+
+      <div class="aura" id="cpfAura">
+        <div class="aura-bubble" id="cpfBubble" role="button" tabindex="0">
+          <strong><i></i> Centinela</strong>
+          <p>Guardián del motor. Pregúntame por qué no entró una señal, cómo va el día o qué ajustes hay pendientes.</p>
+          <em>Toca para interrogar al centinela →</em>
+        </div>
+
+        <button class="aura-btn" id="cpfLauncher" type="button" aria-label="Hablar con el centinela" title="Arrastra para mover · clic para hablar">
+          <span class="aura-dots"><i></i><i></i><i></i></span>
+          <svg class="aura-fig" viewBox="0 0 200 260" role="img" aria-label="Centinela del motor">
+            <defs>
+              <linearGradient id="mRobe" x1="0" y1="0" x2="0.35" y2="1">
+                <stop offset="0%" stop-color="#0f2b1a" />
+                <stop offset="45%" stop-color="#07160d" />
+                <stop offset="100%" stop-color="#020704" />
+              </linearGradient>
+              <linearGradient id="mCode" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#00ff66" stop-opacity="0" />
+                <stop offset="25%" stop-color="#00ff66" stop-opacity=".9" />
+                <stop offset="100%" stop-color="#00ff66" stop-opacity=".05" />
+              </linearGradient>
+              <linearGradient id="mEdge" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="rgba(0,255,102,.85)" />
+                <stop offset="100%" stop-color="rgba(0,255,102,.1)" />
+              </linearGradient>
+              <radialGradient id="mGlow2">
+                <stop offset="0%" stop-color="rgba(0,255,102,.60)" />
+                <stop offset="100%" stop-color="rgba(0,255,102,0)" />
+              </radialGradient>
+              <filter id="mSoft"><feGaussianBlur stdDeviation="1.4" /></filter>
+            </defs>
+
+            <ellipse cx="100" cy="248" rx="60" ry="12" fill="url(#mGlow2)" />
+            <ellipse cx="100" cy="249" rx="42" ry="5" fill="none" stroke="rgba(0,255,102,.45)" stroke-width="1.1" />
+
+            <g opacity=".55" fill="url(#mCode)">
+              <rect x="30" y="0" width="2.2" height="70">
+                <animate attributeName="y" values="-70;260" dur="3.1s" repeatCount="indefinite" />
+              </rect>
+              <rect x="62" y="0" width="1.6" height="46">
+                <animate attributeName="y" values="-46;260" dur="2.2s" repeatCount="indefinite" />
+              </rect>
+              <rect x="150" y="0" width="2.2" height="82">
+                <animate attributeName="y" values="-82;260" dur="2.7s" repeatCount="indefinite" />
+              </rect>
+              <rect x="176" y="0" width="1.4" height="52">
+                <animate attributeName="y" values="-52;260" dur="1.9s" repeatCount="indefinite" />
+              </rect>
+            </g>
+
+            <path d="M100 44c-30 0-46 22-46 52 0 16 4 28 10 37l-16 45c-4 12 2 22 14 22h76c12 0 18-10 14-22l-16-45c6-9 10-21 10-37 0-30-16-52-46-52z" fill="url(#mRobe)" />
+            <path d="M100 44c-30 0-46 22-46 52 0 16 4 28 10 37l-16 45c-4 12 2 22 14 22h76c12 0 18-10 14-22l-16-45c6-9 10-21 10-37 0-30-16-52-46-52z" fill="none" stroke="url(#mEdge)" stroke-width="1.6" />
+            <path d="M64 100c6-22 18-34 36-34s30 12 36 34c-8-12-20-19-36-19s-28 7-36 19z" fill="#0a1f12" opacity=".9" />
+            <path d="M100 116l-24 46h48z" fill="#03100a" opacity=".85" />
+
+            <g filter="url(#mSoft)">
+              <ellipse cx="84" cy="97" rx="7" ry="3.6" fill="#8dffb0" opacity=".95" />
+              <ellipse cx="116" cy="97" rx="7" ry="3.6" fill="#8dffb0" opacity=".95" />
+            </g>
+            <ellipse cx="84" cy="97" rx="3" ry="3" fill="#eafff2" />
+            <ellipse cx="116" cy="97" rx="3" ry="3" fill="#eafff2" />
+
+            <path d="M74 128c8 8 17 12 26 12s18-4 26-12" stroke="rgba(0,255,102,.55)" stroke-width="1.6" fill="none" stroke-linecap="round" />
+            <path d="M88 158h24v10h-24z" fill="rgba(0,255,102,.18)" />
+            <path d="M92 161v4M97 160v6M102 161v4M107 160v6" stroke="rgba(141,255,176,.8)" stroke-width="1.1" />
+          </svg>
+        </button>
+      </div>`;
+    document.body.appendChild(wrap);
+
+    /* ---------------- posicion arrastrable persistente ---------------- */
+    const guardarPos = (x, y) => {
+      wrap.style.left = x + "px";
+      wrap.style.top = y + "px";
+      wrap.style.right = "auto";
+      wrap.style.bottom = "auto";
+      try { localStorage.setItem("MARO_CPF_POS", JSON.stringify({ x, y })); } catch (_) {}
+    };
+
+    try {
+      const p = JSON.parse(localStorage.getItem("MARO_CPF_POS") || "null");
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) guardarPos(p.x, p.y);
+    } catch (_) {}
+
+    document.getElementById("cpfClose").addEventListener("click", (e) => {
+      e.stopPropagation();
+      auraAbrir(false);
+    });
+    const bubble = document.getElementById("cpfBubble");
+    const abrirDesdeBurbuja = () => {
+      bubble.classList.add("hide");
+      auraAbrir(true);
+    };
+    bubble.addEventListener("click", abrirDesdeBurbuja);
+    bubble.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirDesdeBurbuja(); }
+    });
+
+    /* --------------------------- arrastre ---------------------------- */
+    const launcher = document.getElementById("cpfLauncher");
+    let arrastrando = false;
+    let movido = false;
+    let x0 = 0, y0 = 0, ox = 0, oy = 0;
+
+    const iniciarArrastre = (e) => {
+      arrastrando = true;
+      movido = false;
+      const r = wrap.getBoundingClientRect();
+      ox = r.left;
+      oy = r.top;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      if (launcher.setPointerCapture) {
+        try { launcher.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+
+    const moverArrastre = (e) => {
+      if (!arrastrando) return;
+      const dx = e.clientX - x0;
+      const dy = e.clientY - y0;
+      if (!movido && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) movido = true;
+      if (!movido) return;
+      e.preventDefault();
+      const w = wrap.offsetWidth;
+      const h = wrap.offsetHeight;
+      const x = Math.min(Math.max(2, ox + dx), window.innerWidth - w - 2);
+      const y = Math.min(Math.max(2, oy + dy), window.innerHeight - h - 2);
+      guardarPos(x, y);
+    };
+
+    const soltarArrastre = () => {
+      if (!arrastrando) return;
+      arrastrando = false;
+      if (!movido) abrirDesdeBurbuja();
+    };
+
+    launcher.addEventListener("pointerdown", iniciarArrastre);
+    launcher.addEventListener("pointermove", moverArrastre);
+    launcher.addEventListener("pointerup", soltarArrastre);
+    launcher.addEventListener("pointercancel", soltarArrastre);
+
+    const head = document.getElementById("cpfHead");
+    head.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      iniciarArrastre(e);
+      try { head.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    head.addEventListener("pointermove", moverArrastre);
+    head.addEventListener("pointerup", soltarArrastre);
+
+    window.addEventListener("resize", () => {
+      const r = wrap.getBoundingClientRect();
+      const x = Math.min(Math.max(2, r.left), window.innerWidth - wrap.offsetWidth - 2);
+      const y = Math.min(Math.max(2, r.top), window.innerHeight - wrap.offsetHeight - 2);
+      guardarPos(x, y);
+    });
+
+    /* ---------------- voz, modo y formulario ---------------- */
+    auraSetVoz(cpfVozOn);
+    auraSetModo(cpfModo);
+    document.getElementById("voiceBtn").addEventListener("click", () => auraSetVoz(!cpfVozOn));
+
+    const coMode = document.getElementById("coMode");
+    coMode.querySelectorAll("button").forEach((b) => {
+      b.addEventListener("click", () => auraSetModo(b.getAttribute("data-mode")));
+    });
+
+    const form = document.getElementById("coForm");
+    const input = document.getElementById("cpTextInput");
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = String(input ? input.value : "").trim();
+        if (!q) return;
+        if (input) { input.value = ""; input.style.height = "auto"; }
+        askCopilotAI(q);
+      });
+    }
+    if (input) {
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          const q = input.value.trim();
+          if (!q) return;
+          input.value = "";
+          askCopilotAI(q);
+        }
+      });
+      input.addEventListener("input", () => {
+        input.style.height = "auto";
+        input.style.height = Math.min(110, input.scrollHeight) + "px";
+      });
+    }
+
+    auraBienvenida();
+    auraCtx();
+
+    // El rail y los accesos del panel abren a Aura con este gancho.
+    window.__cpFloatAbrir = function () {
+      var burbuja = document.getElementById("cpfBubble");
+      if (burbuja) burbuja.classList.add("hide");
+      auraAbrir(true);
+    };
   }
 
   function mountCopilot() {
@@ -1065,6 +1875,7 @@
     wrapper.innerHTML = buildCopilotHTML();
     radarHeader.parentNode.insertBefore(wrapper.firstElementChild, radarHeader);
 
+    mountFloatingAgent();
     initOrbAnimation();
     ensureLightweightChartsLoaded(() => {
       initSmcTradingViewChart();
@@ -1172,7 +1983,32 @@
       borderDownColor: "#FF1744",
       wickUpColor: "#00E676",
       wickDownColor: "#FF1744",
-      priceFormat: { type: "price", precision: inst.digits, minMove: inst.minMove }
+      priceFormat: { type: "price", precision: inst.digits, minMove: inst.minMove },
+      // La escala incluye SIEMPRE el SL y el TP de las posiciones abiertas,
+      // para que sus líneas no queden fuera del rango visible.
+      autoscaleInfoProvider: (original) => {
+        let res = null;
+        try {
+          res = original();
+        } catch (_) {}
+        const pos = typeof _posicionesActivas === "function" ? _posicionesActivas() : [];
+        if (!pos.length) return res;
+        let min = res && res.priceRange ? res.priceRange.minValue : null;
+        let max = res && res.priceRange ? res.priceRange.maxValue : null;
+        for (const p of pos) {
+          [Number(p.sl || 0), Number(p.tp || 0), Number(p.open_price || 0)].forEach((v) => {
+            if (!(v > 0)) return;
+            min = min === null ? v : Math.min(min, v);
+            max = max === null ? v : Math.max(max, v);
+          });
+        }
+        if (min === null || max === null || !(max > min)) return res;
+        const pad = (max - min) * 0.08;
+        return {
+          priceRange: { minValue: min - pad, maxValue: max + pad },
+          margins: { above: 12, below: 12 }
+        };
+      }
     });
 
     emaFastSeries = tvChart.addLineSeries({
@@ -1194,7 +2030,9 @@
     function syncCanvasSize() {
       if (!overlay || !container || !stage) return;
       const w = stage.clientWidth || container.clientWidth;
-      const h = isChartExpanded ? (stage.clientHeight || container.clientHeight) : (container.clientHeight || 500);
+      // El alto lo manda el contenedor del gráfico: así no queda espacio
+      // muerto debajo cuando la tarjeta es más alta que las 500 px base.
+      const h = stage.clientHeight || container.clientHeight || 500;
       if (w > 0 && h > 0) {
         tvChart.applyOptions({ width: w, height: h });
         overlay.width = w;
@@ -1204,6 +2042,7 @@
         drawSmcOverlay();
       }
     }
+    montarArrastrePosiciones();
     _syncCanvasSizeFn = syncCanvasSize;
 
     window.addEventListener("resize", syncCanvasSize);
@@ -1316,14 +2155,16 @@
     let eF = candles[0].close, eS = candles[0].close;
     let lastSig = 0;
 
-    for (let i = 1; i < n; i++) {
+    // Solo velas CERRADAS: así la señal del gráfico coincide exactamente
+    // con la que ejecuta el motor automático (y no se repinta).
+    for (let i = 1; i < n - 1; i++) {
       const c = candles[i].close;
       const pC = candles[i - 1].close;
       const prevEf = eF;
       eF = c * kFast + eF * (1 - kFast);
       eS = c * kSlow + eS * (1 - kSlow);
 
-      if (i > n - 65) {
+      if (i > 2) {
         if (pC <= prevEf && c > eF && eF > eS && lastSig !== 1) {
           lastSig = 1;
           markers.push({
@@ -1347,13 +2188,362 @@
     }
 
     return {
-      orderBlocks: [...bullOBs, ...bearOBs],
+      // Solo los Order Blocks MÁS FUERTES: demanda en los mínimos y oferta
+      // en los máximos del rango (los que provocan rechazo o impulso).
+      orderBlocks: (function () {
+        const rango = (maxH - minL) || 1;
+        const fuertesBull = bullOBs
+          .filter((ob) => (ob.top - minL) / rango <= 0.40)
+          .sort((a, b) => b.startTime - a.startTime)
+          .slice(0, 2)
+          .map((ob) => Object.assign({}, ob, { fuerte: true }));
+        const fuertesBear = bearOBs
+          .filter((ob) => (maxH - ob.bot) / rango <= 0.40)
+          .sort((a, b) => b.startTime - a.startTime)
+          .slice(0, 2)
+          .map((ob) => Object.assign({}, ob, { fuerte: true }));
+        // Si un lado no tiene OB en zona extrema, se conserva el más reciente
+        return [
+          ...(fuertesBull.length ? fuertesBull : bullOBs.slice(-1)),
+          ...(fuertesBear.length ? fuertesBear : bearOBs.slice(-1))
+        ];
+      })(),
       bslSwing: maxH,
       sslSwing: minL,
       eqMid: eqMid,
       markers: markers
     };
   }
+
+  /* ===================================================================== */
+  /* POSICIONES ABIERTAS EN EL GRÁFICO (estilo MT5)                        */
+  /*  - Entrada, SL y TP dibujados sobre las velas                          */
+  /*  - SL/TP se arrastran con el mouse; se confirma al soltar              */
+  /*  - Botón ✕ junto a la entrada para cerrar la operación                 */
+  /* ===================================================================== */
+
+  let _posZonas = [];   // zonas clicables recalculadas en cada dibujo
+  let _posDrag = null;  // { ticket, tipo: "sl"|"tp", precio }
+
+  const POS_URL_KEY = "maro_radar_mt5_url_v1";
+  const POS_TERM_KEY = "maro_radar_mt5_term_v1";
+
+  function _mt5Base() {
+    try {
+      const guardado = localStorage.getItem(POS_URL_KEY);
+      if (guardado) return String(guardado).replace(/\/+$/, "");
+    } catch (_) {}
+    return window.location.origin;
+  }
+
+  function _mt5Terminal() {
+    try {
+      return localStorage.getItem(POS_TERM_KEY) || "PEPPERSTONE_DEMO";
+    } catch (_) {
+      return "PEPPERSTONE_DEMO";
+    }
+  }
+
+  function _pedirPosiciones() {
+    try {
+      window.dispatchEvent(new CustomEvent("maro:mt5-refresh"));
+    } catch (_) {}
+  }
+
+  async function modificarSLTP(ticket, sl, tp) {
+    try {
+      const r = await fetch(_mt5Base() + "/api/mt5/modify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ terminal: _mt5Terminal(), ticket, sl, tp })
+      });
+      const j = await r.json();
+      if (!j.success) {
+        console.warn("No se pudo modificar SL/TP:", j.error);
+        _avisarGrafico(j.error || "No se pudo modificar SL/TP");
+      } else {
+        _avisarGrafico("SL/TP actualizados · #" + ticket, true);
+      }
+      _pedirPosiciones();
+      return j;
+    } catch (e) {
+      _avisarGrafico("Error de conexión con MT5");
+      return null;
+    }
+  }
+
+  async function cerrarPosicionDesdeGrafico(ticket) {
+    if (!window.confirm("¿Cerrar la posición #" + ticket + " a mercado?")) return;
+    try {
+      const r = await fetch(_mt5Base() + "/api/mt5/close", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ terminal: _mt5Terminal(), ticket })
+      });
+      const j = await r.json();
+      if (j.success) _avisarGrafico("Posición #" + ticket + " cerrada", true);
+      else _avisarGrafico(j.error || "No se pudo cerrar la posición");
+      _pedirPosiciones();
+    } catch (_) {
+      _avisarGrafico("Error de conexión con MT5");
+    }
+  }
+
+  /** Mensaje efímero en la esquina del gráfico. */
+  function _avisarGrafico(texto, ok) {
+    const stage = document.getElementById("cpChartStage");
+    if (!stage) return;
+    let el = document.getElementById("cpPosToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "cpPosToast";
+      el.className = "cp-pos-toast";
+      stage.appendChild(el);
+    }
+    el.textContent = texto;
+    el.classList.toggle("ok", Boolean(ok));
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  /** Posiciones abiertas del activo que se está mostrando. */
+  function _posicionesActivas() {
+    const mt5 = window.__MARO_MT5;
+    if (!mt5 || !Array.isArray(mt5.positions)) return [];
+    const inst = getActiveInst();
+    const sym = String(inst.mt5 || "").toUpperCase();
+    return mt5.positions.filter((p) => String(p.symbol || "").toUpperCase() === sym);
+  }
+
+  /** Dibuja entrada, SL y TP de cada posición. Se llama desde drawSmcOverlay. */
+  function dibujarPosiciones(ctx, H, chartRightEdge) {
+    _posZonas = [];
+    const posiciones = _posicionesActivas();
+    if (!posiciones.length || !candleSeries) return;
+
+    const inst = getActiveInst();
+    const d = inst.digits;
+
+    for (const p of posiciones) {
+      const ticket = Number(p.ticket);
+      const compra = String(p.type || "").toUpperCase() === "BUY";
+      const entrada = Number(p.open_price);
+      let sl = Number(p.sl || 0);
+      let tp = Number(p.tp || 0);
+
+      if (_posDrag && _posDrag.ticket === ticket) {
+        if (_posDrag.tipo === "sl") sl = _posDrag.precio;
+        if (_posDrag.tipo === "tp") tp = _posDrag.precio;
+      }
+
+      // ---- línea de entrada con etiqueta y botón de cierre ----
+      const yE = candleSeries.priceToCoordinate(entrada);
+      if (yE != null && yE > 2 && yE < H - 2) {
+        const color = compra ? "#00e676" : "#ff5252";
+        ctx.save();
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(24, yE);
+        ctx.lineTo(chartRightEdge, yE);
+        ctx.stroke();
+        ctx.restore();
+
+        const pnl = Number(p.profit || 0);
+        const txt =
+          (compra ? "BUY " : "SELL ") + Number(p.volume).toFixed(2) + " @ " + entrada.toFixed(d) +
+          "   " + (pnl >= 0 ? "+" : "") + pnl.toFixed(2) + " USD";
+        ctx.font = "bold 10.5px 'JetBrains Mono', monospace";
+        const tw = ctx.measureText(txt).width;
+        const px = Math.max(26, Math.min(28, chartRightEdge - tw - 40));
+        const py = yE - 16;
+
+        ctx.fillStyle = "rgba(6, 10, 16, 0.92)";
+        ctx.fillRect(px, py, tw + 12, 15);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, tw + 12, 15);
+        ctx.fillStyle = color;
+        ctx.fillText(txt, px + 6, py + 11);
+
+        // ✕ cerrar
+        const bx = px + tw + 16;
+        const by = py + 1;
+        ctx.fillStyle = "rgba(255, 82, 82, 0.18)";
+        ctx.fillRect(bx, by, 13, 13);
+        ctx.strokeStyle = "rgba(255, 82, 82, 0.6)";
+        ctx.strokeRect(bx, by, 13, 13);
+        ctx.fillStyle = "#ff8a80";
+        ctx.font = "bold 10px 'JetBrains Mono', monospace";
+        ctx.fillText("✕", bx + 3.5, by + 10);
+        _posZonas.push({ tipo: "close", ticket, x0: bx - 2, x1: bx + 15, y0: by - 2, y1: by + 15 });
+      }
+
+      // ---- SL ----
+      if (sl > 0) {
+        const y = candleSeries.priceToCoordinate(sl);
+        if (y != null) {
+          if (y > 2 && y < H - 2) {
+            _lineaStop(ctx, y, chartRightEdge, "#ff2d55", "SL " + sl.toFixed(d),
+              _posDrag && _posDrag.ticket === ticket && _posDrag.tipo === "sl");
+            _posZonas.push({ tipo: "sl", ticket, y, precio: sl });
+          } else {
+            _nivelFueraDeVista(ctx, H, chartRightEdge, "#ff2d55", "SL " + sl.toFixed(d), y < 0);
+          }
+        }
+      }
+
+      // ---- TP ----
+      if (tp > 0) {
+        const y = candleSeries.priceToCoordinate(tp);
+        if (y != null) {
+          if (y > 2 && y < H - 2) {
+            _lineaStop(ctx, y, chartRightEdge, "#00e676", "TP " + tp.toFixed(d),
+              _posDrag && _posDrag.ticket === ticket && _posDrag.tipo === "tp");
+            _posZonas.push({ tipo: "tp", ticket, y, precio: tp });
+          } else {
+            _nivelFueraDeVista(ctx, H, chartRightEdge, "#00e676", "TP " + tp.toFixed(d), y < 0);
+          }
+        }
+      }
+    }
+  }
+
+  function _lineaStop(ctx, y, chartRightEdge, color, texto, activa) {
+    ctx.save();
+    ctx.setLineDash(activa ? [] : [5, 4]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = activa ? 2.2 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(24, y);
+    ctx.lineTo(chartRightEdge, y);
+    ctx.stroke();
+    ctx.restore();
+
+    // etiqueta
+    ctx.font = "bold 10px 'JetBrains Mono', monospace";
+    const tw = ctx.measureText(texto).width;
+    const px = chartRightEdge - tw - 10;
+    const py = y - 14;
+    ctx.fillStyle = "rgba(6, 10, 16, 0.9)";
+    ctx.fillRect(px - 4, py, tw + 8, 13);
+    ctx.fillStyle = color;
+    ctx.fillText(texto, px, py + 10);
+
+    // asa de arrastre
+    const hx = chartRightEdge - 3;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(hx, y, activa ? 6 : 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.55)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+
+  /** Aviso en el borde cuando un SL/TP queda fuera del rango visible. */
+  function _nivelFueraDeVista(ctx, H, chartRightEdge, color, texto, arriba) {
+    const yy = arriba ? 16 : H - 8;
+    ctx.save();
+    ctx.font = "bold 10px 'JetBrains Mono', monospace";
+    const etiqueta = (arriba ? "▲ " : "▼ ") + texto;
+    const tw = ctx.measureText(etiqueta).width;
+    const px = chartRightEdge - tw - 12;
+    ctx.fillStyle = "rgba(6, 10, 16, 0.92)";
+    ctx.fillRect(px - 5, yy - 12, tw + 10, 15);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px - 5, yy - 12, tw + 10, 15);
+    ctx.fillStyle = color;
+    ctx.fillText(etiqueta, px, yy - 1);
+    ctx.restore();
+  }
+
+  /** Arrastre con el mouse sobre el escenario del gráfico. */
+  function montarArrastrePosiciones() {
+    const stage = document.getElementById("cpChartStage");
+    if (!stage || stage.dataset.posDrag === "1") return;
+    stage.dataset.posDrag = "1";
+
+    const coords = (e) => {
+      const r = stage.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
+    const zonaEn = (pt) => {
+      for (const z of _posZonas) {
+        if (z.tipo === "close") {
+          if (pt.x >= z.x0 && pt.x <= z.x1 && pt.y >= z.y0 && pt.y <= z.y1) return z;
+        } else if (pt.x >= 30 && Math.abs(pt.y - z.y) <= 7) {
+          return z;
+        }
+      }
+      return null;
+    };
+
+    stage.addEventListener("pointerdown", (e) => {
+      const z = zonaEn(coords(e));
+      if (!z) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (z.tipo === "close") {
+        cerrarPosicionDesdeGrafico(z.ticket);
+        return;
+      }
+      _posDrag = { ticket: z.ticket, tipo: z.tipo, precio: z.precio };
+      try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+      stage.style.cursor = "ns-resize";
+      drawSmcOverlay();
+    }, true);
+
+    stage.addEventListener("pointermove", (e) => {
+      const pt = coords(e);
+      if (_posDrag) {
+        e.preventDefault();
+        e.stopPropagation();
+        const precio = candleSeries && candleSeries.coordinateToPrice(pt.y);
+        if (precio != null) {
+          const inst = getActiveInst();
+          const paso = Math.pow(10, -inst.digits);
+          _posDrag.precio = Math.round(precio / paso) * paso;
+          drawSmcOverlay();
+        }
+        return;
+      }
+      const z = zonaEn(pt);
+      stage.style.cursor = z ? (z.tipo === "close" ? "pointer" : "ns-resize") : "";
+    }, true);
+
+    const soltar = async (e) => {
+      if (!_posDrag) return;
+      const d = _posDrag;
+      _posDrag = null;
+      stage.style.cursor = "";
+      try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      const p = _posicionesActivas().filter((x) => Number(x.ticket) === d.ticket)[0] || {};
+      const sl = d.tipo === "sl" ? d.precio : Number(p.sl || 0);
+      const tp = d.tipo === "tp" ? d.precio : Number(p.tp || 0);
+      if (!sl && !tp) return;
+      await modificarSLTP(d.ticket, sl, tp);
+      drawSmcOverlay();
+    };
+
+    stage.addEventListener("pointerup", soltar, true);
+    stage.addEventListener("pointercancel", soltar, true);
+
+    // Posiciones nuevas o modificadas -> repintar
+    window.addEventListener("maro:posiciones", () => {
+      if (typeof drawSmcOverlay === "function") drawSmcOverlay();
+    });
+  }
+
+
 
   function drawSmcOverlay() {
     const overlay = document.getElementById("cp_smc_canvas");
@@ -1465,6 +2655,14 @@
         );
       }
 
+      // Clasifica la fuerza de una piscina de liquidez según su densidad
+      const fuerzaPool = (densidad) => {
+        const d = Number(densidad) || 0;
+        if (d >= 0.35) return "FUERTE";
+        if (d >= 0.15) return "MEDIA";
+        return "DÉBIL";
+      };
+
       if (activeData && activeData.order_book) {
         const ob = activeData.order_book;
         (ob.top_bsl || []).slice(0, 2).forEach((b, idx) => {
@@ -1472,7 +2670,7 @@
             b.price,
             "#00E5FF",
             [2, 2],
-            `🎯 Pool BSL #${idx + 1}: ${b.price.toFixed(dBox)} (+${b.dist_pips}p | ${b.density_pct}%)`,
+            `🎯 BSL #${idx + 1} · ${fuerzaPool(b.density_pct)} · ${b.density_pct}% (+${b.dist_pips}p)`,
             "rgba(4, 22, 32, 0.92)"
           );
         });
@@ -1481,7 +2679,7 @@
             b.price,
             "#FF3366",
             [2, 2],
-            `🎯 Pool SSL #${idx + 1}: ${b.price.toFixed(dBox)} (-${b.dist_pips}p | ${b.density_pct}%)`,
+            `🎯 SSL #${idx + 1} · ${fuerzaPool(b.density_pct)} · ${b.density_pct}% (-${b.dist_pips}p)`,
             "rgba(32, 6, 16, 0.92)"
           );
         });
@@ -1498,6 +2696,8 @@
         "rgba(8, 20, 38, 0.9)"
       );
     }
+    // 4. POSICIONES ABIERTAS (estilo MT5)
+    dibujarPosiciones(ctx, H, chartRightEdge);
   }
 
   function getRadarSourceAssets() {
@@ -1589,10 +2789,12 @@
     emaSlowSeries.setData(showEMA ? ema26 : []);
 
     smcAnalysis = computeSmcZones(cleanCandles);
-    if (showEMA && smcAnalysis.markers) {
-      candleSeries.setMarkers(smcAnalysis.markers);
-    } else {
-      candleSeries.setMarkers([]);
+    {
+      const centinela = marcadoresCentinela();
+      const emas = showEMA && smcAnalysis.markers ? smcAnalysis.markers : [];
+      const todos = emas.concat(centinela);
+      todos.sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
+      candleSeries.setMarkers(todos);
     }
 
     if (_syncCanvasSizeFn) {
@@ -1830,15 +3032,22 @@
   function setOrbState(st, label) {
     orbState = st;
     const inst = getActiveInst();
-    const pill = document.getElementById("cpStatusPill");
-    if (!pill) return;
-    pill.className = "cp-status-pill " + st;
-    pill.textContent = label || (
+    const texto = label || (
       st === "idle" ? `● Analista IA ${inst.shortTitle} Lista` :
       st === "listening" ? "🎙️ Escuchando tu voz..." :
       st === "thinking" ? `⚡ Analizando ${inst.shortTitle}...` :
-      "🔊 Narrando Informe..."
+      "🔊 Narrando informe..."
     );
+    const pill = document.getElementById("cpStatusPill");
+    if (pill) {
+      pill.className = "cp-status-pill " + st;
+      pill.textContent = texto;
+    }
+    // En la interfaz de Aura el estado se refleja en la cabecera y el personaje.
+    if (st === "thinking" || st === "listening") {
+      auraSetStatus(texto.replace(/^[^\w]+/, "").trim());
+    }
+    if (st !== "speaking") auraEstado(st);
   }
 
   function calcCandleTrend(candles) {
@@ -2089,119 +3298,171 @@
     return null;
   }
 
+  /** Pinta una respuesta del agente en el chat de Aura. */
+  function renderAuraAnswer(out) {
+    const texto = sanitizeInstitutionalText(out.text || "");
+    let html = auraMd(texto);
+    if (out.tools && out.tools.length) {
+      const n = out.tools.length;
+      html +=
+        '<details class="tools"><summary>🛠 ' + n + " consulta" + (n > 1 ? "s" : "") + "</summary>" +
+        out.tools
+          .map(
+            (t) =>
+              '<div class="tool-row"><span>' + auraEsc(t.name) + "</span><span>" +
+              auraEsc(t.resumen || "") + " · " + (t.ms || 0) + "ms</span></div>"
+          )
+          .join("") +
+        "</details>";
+    }
+    auraAppend("bot", html);
+    auraScroll();
+
+    const seg = out.ms ? (out.ms / 1000).toFixed(1) + "s" : "ok";
+    auraSetStatus(
+      String(out.model || "").replace(/^gemini-/, "") + " · " + seg + (out.degraded ? " · alterno" : "")
+    );
+    setOrbState("idle");
+    auraHablar(texto);
+
+    const wrap = document.getElementById("cpFloatAgent");
+    if (wrap && !cpfAbierto) wrap.classList.add("cpf-news");
+  }
+
+
+  /* ---------- Aura como VOZ del centinela: respuestas con datos reales ---------- */
+  async function respuestaCentinela(pregunta) {
+    const q = String(pregunta || "").toLowerCase();
+    let est = null;
+    try { est = (await (await fetch("/api/centinela", { cache: "no-store" })).json()).estado; } catch (_) {}
+    if (!est) return null;
+
+    const spread = est.spread || {};
+    const gbp = spread.GBPUSD || {}; const oro = spread.XAUUSD || {};
+    const cons = est.ultimoConsenso;
+    const acciones = est.acciones || [];
+
+    if (/por qu[eé] no (entr|se ejecut)|no entr[oó]|por qu[eé] no oper|bloque/.test(q)) {
+      const partes = [];
+      if (est.ventanaBloqueo) partes.push(`ventana de *${est.ventanaBloqueo}* (sin operar en ese horario)`);
+      if (cons && cons.fuerza < (est.umbralAgentes || 60)) partes.push(`consenso de agentes en *${cons.fuerza}% ${cons.dir}* (mínimo ${est.umbralAgentes}%)`);
+      const ult = acciones.filter((a) => a.origen === "regla" || a.origen === "IA").slice(0, 1)[0];
+      if (ult) partes.push(`última acción: *${ult.accion}* — ${ult.motivo}`);
+      const motivo = partes.length ? partes.join("; ") : "no hubo señal válida (cruce EMA + tendencia H1 no coincidieron)";
+      return `No entró porque: ${motivo}.`;
+    }
+
+    if (/estado|resumen|c[oó]mo va/.test(q)) {
+      return [
+        `Centinela *${est.activo ? "ACTIVO" : "APAGADO"}* · IA ${est.iaActiva ? "encendida" : "apagada"} · lote ${est.lote}.`,
+        `Spread: GBP ${gbp.mediana ?? "?"} pts (límite ${gbp.limite ?? "?"}) · Oro ${oro.mediana ?? "?"} pts (límite ${oro.limite ?? "?"}).`,
+        est.ventanaBloqueo ? `Ahora mismo hay ventana activa: *${est.ventanaBloqueo}*.` : "Sin ventanas de bloqueo ahora.",
+        cons ? `Último consenso: *${cons.fuerza}% ${cons.dir}* (umbral ${est.umbralAgentes}%).` : "Aún sin señales evaluadas con el filtro actual."
+      ].join("\n");
+    }
+
+    if (/(ajust|revis|sugerenc)/.test(q)) {
+      const rev = acciones.filter((a) => a.accion === "revision").slice(0, 3);
+      if (!rev.length) return "No hay revisiones pendientes: ninguna operación se ha cerrado desde que el motor opera con datos del broker.";
+      return "Últimas revisiones:\n" + rev.map((r) => `• ${r.motivo}`).join("\n");
+    }
+
+    if (/^(pausa|pausar|det[eé]n|detener)/.test(q.trim())) {
+      await fetch("/api/centinela", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ activo: false }) });
+      return "Motor *pausado*. El centinela sigue vigilando el riesgo, pero no abrirá operaciones.";
+    }
+    if (/^(reanuda|activar|arranca|encender)/.test(q.trim())) {
+      await fetch("/api/centinela", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ activo: true }) });
+      return "Motor *reactivado*. Volverá a evaluar señales en el próximo ciclo (~30 s).";
+    }
+    return null;
+  }
+
   async function askCopilotAI(questionText) {
+    const pregunta = String(questionText || "").trim();
+    if (!pregunta) return;
+
     // Si menciona otro activo en su pregunta, cambiar automáticamente a ese activo
-    const mentioned = detectMentionedAsset(questionText);
+    const mentioned = detectMentionedAsset(pregunta);
     if (mentioned && mentioned !== currentAssetKey) {
       selectActiveAsset(mentioned, false);
     }
 
-    const inst = getActiveInst();
+    auraAbrir(true);
+    auraCtx();
     setOrbState("thinking");
-    const uEl = document.getElementById("cpUserQ");
-    const aEl = document.getElementById("cpAiA");
-    if (uEl) uEl.textContent = `"${questionText}"`;
-    if (aEl) aEl.textContent = `Analizando Order Blocks (OB), piscinas BSL/SSL, contratos y tendencias H4-M5 de ${inst.shortTitle}...`;
+    auraAppend("user", "<p>" + auraEsc(pregunta) + "</p>");
+    auraScroll();
+    auraSetStatus("consultando…");
+
+    const typing = auraTyping("analizando el mercado");
+    const t0 = Date.now();
+    const timer = setInterval(() => {
+      const s = typing && typing.querySelector("span");
+      if (s) s.textContent = "analizando… " + Math.round((Date.now() - t0) / 1000) + "s";
+    }, 1000);
 
     let d = getAssetData(currentAssetKey);
     if (!d) {
-      d = await refreshSingleAssetFlow(currentAssetKey) || {};
+      d = (await refreshSingleAssetFlow(currentAssetKey)) || {};
     }
 
-    const rs = d.retail_sentiment || {};
-    const ob = d.order_book || {};
-    const smc = d.technical_smc || {};
-    const dBox = inst.boxDecimals;
-    const bslStr = (ob.top_bsl || []).map(b => `${b.price} (${b.dist_pips}p)`).join(", ");
-    const sslStr = (ob.top_ssl || []).map(b => `${b.price} (${b.dist_pips}p)`).join(", ");
-    const obDesc = (smcAnalysis.orderBlocks || []).map(o => `${o.type === 'BULL' ? 'OB+ Alcista' : 'OB- Bajista'} [${o.bot.toFixed(dBox)}-${o.top.toFixed(dBox)}]`).join(", ");
-
-    // 1. Intentar servidor local (si está corriendo en la PC con voz femenina es-MX-DaliaNeural)
-    if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-      try {
-        const localRes = await fetch("http://localhost:8765/api/analyze", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt: `${questionText} (Activo: ${inst.title}, Order Blocks en gráfico ${currentTf}: ${obDesc})`,
-            symbol: inst.mt5,
-            voice: "es-MX-DaliaNeural"
-          })
-        });
-        if (localRes.ok) {
-          const lData = await localRes.json();
-          if (lData.success && lData.text) {
-            const cleanText = sanitizeInstitutionalText(lData.text);
-            if (aEl) aEl.textContent = cleanText;
-            if (lData.radar) {
-              liveAssetsMap[currentAssetKey] = lData.radar;
-              renderCopilotTelemetry(lData.radar);
-            }
-            if (lData.audio) {
-              setOrbState("speaking");
-              audioPlayer.src = "data:audio/mp3;base64," + lData.audio;
-              audioPlayer.play();
-              audioPlayer.onended = () => setOrbState("idle");
-              return;
-            }
-          }
-        }
-      } catch (e) {}
-    }
-
-    // 2. Consultar Gemini Cloud API para el activo seleccionado (Sin nombres personales ni mención de OANDA)
-    const prompt = `Eres la analista institucional senior de ${inst.title} (${inst.spokenName}) de la mesa cuantitativa.
-DATOS EN TIEMPO REAL DEL FLUJO INSTITUCIONAL Y GRÁFICO SMC (${currentTf}) PARA ${inst.title}:
-- Precio Actual: ${d.price} (Spread: ${d.spread_pips} pips)
-- Order Blocks (OB) dibujados en el gráfico: ${obDesc || "En formación"}
-- Liquidez Estructural del Gráfico: BSL=${smcAnalysis.bslSwing}, SSL=${smcAnalysis.sslSwing}, 50% Equilibrium=${smcAnalysis.eqMid}
-- Sesgo Radar: ${d.bias_desc} (Probabilidad Compra: ${d.prob_buy}%, Venta: ${d.prob_sell}%)
-- Contratos Compra/Venta (Libro de Posiciones): Compradores ${rs.long_pct}% vs Vendedores ${rs.short_pct}%. Compras en pérdida: ${rs.longs_in_loss}%, Ventas en pérdida: ${rs.shorts_in_loss}%.
-- Libro de Órdenes: Órdenes Compra ${ob.order_long_pct}% vs Venta ${ob.order_short_pct}%. Piscinas BSL arriba: ${bslStr || ob.bsl_target}. Piscinas SSL abajo: ${sslStr || ob.ssl_target}.
-- Tendencias H4 a M5: H4=${smc.trend_h4}, H1=${smc.trend_h1}, M30=${smc.trend_m30}, M15=${smc.trend_m15}, M5=${smc.trend_m5}. Zona SMC: ${smc.zone}.
-
-PREGUNTA: "${questionText}"
-REGLAS ESTRICTAS:
-1. PROHIBIDO mencionar cualquier nombre de persona (no digas Gildardo) y PROHIBIDO mencionar la palabra OANDA. Refiérete siempre al "libro de órdenes institucional" o "flujo institucional".
-2. Responde en español profesional sobre ${inst.spokenName} en máximo 3 oraciones fluidas para ser leídas por voz femenina, integrando los Order Blocks activos, las piscinas BSL/SSL, contratos y tendencias H4 a M5.
-3. No uses asteriscos ni formato markdown.`;
-
-    let answerText = null;
-    // 2. Consultar proxy seguro del servidor (/api/copilot — Vercel Serverless / servidor local)
-    const proxyAi = await fetchCopilotProxy(prompt);
-    if (proxyAi && proxyAi.text) {
-      answerText = sanitizeInstitutionalText(proxyAi.text);
-    }
-
-    // 3. Fallback BYOK opcional (solo si el usuario configuró manualmente su propia clave en localStorage)
-    if (!answerText && GEMINI_KEY) {
-      for (const model of GEMINI_MODELS) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }]
-            })
-          });
-          if (res.ok) {
-            const j = await res.json();
-            const cand = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0];
-            if (cand && cand.text) {
-              answerText = sanitizeInstitutionalText(cand.text);
-              break;
-            }
-          }
-        } catch (e) {}
+    // 0. Respuestas deterministas del centinela (con datos reales, sin inventar)
+    try {
+      const directa = await respuestaCentinela(pregunta);
+      if (directa) {
+        clearInterval(timer);
+        if (typing) typing.remove();
+        auraAppend("bot", "<p>" + auraMd(directa) + "</p>");
+        auraScroll();
+        auraSetStatus("centinela");
+        return;
       }
+    } catch (_) {}
+
+    // 1. Agente con herramientas: bitacora + mercado + cuenta + riesgo
+    try {
+      const agentOut = await askRadarAgent(pregunta);
+      if (agentOut && agentOut.text) {
+        clearInterval(timer);
+        if (typing) typing.remove();
+        renderAuraAnswer(agentOut);
+        return;
+      }
+    } catch (e) {
+      /* cae al respaldo */
+    }
+
+    clearInterval(timer);
+    if (typing) typing.remove();
+
+    // 2. Respaldo: proxy del servidor con un prompt compacto
+    let answerText = null;
+    try {
+      const rs = d.retail_sentiment || {};
+      const ob = d.order_book || {};
+      const smc = d.technical_smc || {};
+      const inst = getActiveInst();
+      const promptRespaldo =
+        "Eres la analista institucional senior de " + inst.title + ". Responde en espanol, maximo 3 frases, sin markdown.\n" +
+        "Precio: " + d.price + " | Spread: " + d.spread_pips + " pips | Sesgo: " + d.bias_desc +
+        " (compra " + d.prob_buy + "% / venta " + d.prob_sell + "%)\n" +
+        "Contratos: compradores " + rs.long_pct + "% vs vendedores " + rs.short_pct + "%\n" +
+        "Libro: compra " + ob.order_long_pct + "% / venta " + ob.order_short_pct +
+        "% | BSL " + (ob.bsl_target || "-") + " | SSL " + (ob.ssl_target || "-") + "\n" +
+        "Tendencias: H4 " + smc.trend_h4 + ", H1 " + smc.trend_h1 + ", M15 " + smc.trend_m15 + ", M5 " + smc.trend_m5 + "\n" +
+        'PREGUNTA: "' + pregunta + '"';
+      const proxyAi = await fetchCopilotProxy(promptRespaldo);
+      if (proxyAi && proxyAi.text) answerText = sanitizeInstitutionalText(proxyAi.text);
+    } catch (e) {
+      /* siguiente respaldo */
     }
 
     if (!answerText) {
-      answerText = sanitizeInstitutionalText(buildLocalSmartResponse(questionText, d));
+      answerText = sanitizeInstitutionalText(buildLocalSmartResponse(pregunta, d));
     }
 
-    if (aEl) aEl.textContent = answerText;
-    speakWithBrowserTTS(answerText);
+    renderAuraAnswer({ text: answerText, model: "respaldo", tools: [], ms: Date.now() - t0 });
   }
 
   function buildQuickQuestion(code) {
@@ -2324,6 +3585,7 @@ REGLAS ESTRICTAS:
     bindToggle("btnToggleOB",  () => showOB,  v => { showOB = v; });
     bindToggle("btnToggleLiq", () => showLiq, v => { showLiq = v; });
     bindToggle("btnToggleEQ",  () => showEQ,  v => { showEQ = v; });
+
     bindToggle("btnToggleEMA", () => showEMA, v => { showEMA = v; });
 
     // 6. Botones rápidos de voz (dinámicos para el activo seleccionado)
@@ -2334,23 +3596,7 @@ REGLAS ESTRICTAS:
       });
     });
 
-    // 7. Input de texto
-    const inp = document.getElementById("cpTextInput");
-    const btnSend = document.getElementById("cpBtnSend");
-    if (btnSend && inp) {
-      btnSend.addEventListener("click", () => {
-        if (inp.value.trim()) {
-          askCopilotAI(inp.value.trim());
-          inp.value = "";
-        }
-      });
-      inp.addEventListener("keydown", e => {
-        if (e.key === "Enter" && inp.value.trim()) {
-          askCopilotAI(inp.value.trim());
-          inp.value = "";
-        }
-      });
-    }
+    // 7. Input de texto: lo gestiona el formulario del agente flotante (Aura).
 
     // 8. Narradora automática cada 2 min
     const btnAuto = document.getElementById("cpBtnAuto");
@@ -2374,10 +3620,10 @@ REGLAS ESTRICTAS:
       });
     }
 
-    // 9. Micrófono
+    // 9. Micrófono: el dictado se escribe en el input de Aura y se envía a la IA
     const btnMic = document.getElementById("cpBtnMic");
-    const micLbl = document.getElementById("cpMicLabel");
-    const uEl = document.getElementById("cpUserQ");
+    const inpMic = document.getElementById("cpTextInput");
+    let ultimaFrase = "";
 
     if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2389,8 +3635,8 @@ REGLAS ESTRICTAS:
       recognition.onstart = () => {
         isListening = true;
         setOrbState("listening");
+        auraSetStatus("🎙️ escuchando tu voz…");
         if (btnMic) btnMic.classList.add("recording");
-        if (micLbl) micLbl.textContent = "Escuchando... (Habla ahora)";
       };
 
       recognition.onresult = e => {
@@ -2398,15 +3644,17 @@ REGLAS ESTRICTAS:
         for (let i = e.resultIndex; i < e.results.length; i++) {
           t += e.results[i][0].transcript;
         }
-        if (uEl) uEl.textContent = `"${t}"`;
+        ultimaFrase = t;
+        if (inpMic) inpMic.value = t;
       };
 
       recognition.onend = () => {
         isListening = false;
         if (btnMic) btnMic.classList.remove("recording");
-        if (micLbl) micLbl.textContent = "Hablar con la IA (Voz en Vivo)";
-        const finalQ = uEl ? uEl.textContent.replace(/"/g, "").trim() : "";
+        const finalQ = String(ultimaFrase || "").trim();
+        ultimaFrase = "";
         if (finalQ.length > 2) {
+          if (inpMic) inpMic.value = "";
           askCopilotAI(finalQ);
         } else {
           setOrbState("idle");
@@ -2416,7 +3664,6 @@ REGLAS ESTRICTAS:
       recognition.onerror = () => {
         isListening = false;
         if (btnMic) btnMic.classList.remove("recording");
-        if (micLbl) micLbl.textContent = "Hablar con la IA (Voz en Vivo)";
         setOrbState("idle");
       };
     }
@@ -2424,12 +3671,13 @@ REGLAS ESTRICTAS:
     if (btnMic) {
       btnMic.addEventListener("click", () => {
         if (!recognition) {
-          if (inp) inp.focus();
+          if (inpMic) inpMic.focus();
           return;
         }
         if (isListening) recognition.stop();
         else {
-          if (uEl) uEl.textContent = "";
+          ultimaFrase = "";
+          auraAbrir(true);
           recognition.start();
         }
       });

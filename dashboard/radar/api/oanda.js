@@ -17,6 +17,15 @@ const INSTRUMENTS = {
     digits: 5,
     pipMult: 10000
   },
+  EUR_USD: {
+    key: "EUR/USD",
+    raw: "EUR_USD",
+    name: "EUR/USD (Euro / Dólar)",
+    display: "EUR/USD",
+    icon: "🇪🇺",
+    digits: 5,
+    pipMult: 10000
+  },
   XAU_USD: {
     key: "XAU/USD",
     raw: "XAU_USD",
@@ -88,7 +97,9 @@ function parseOhlc(candles, digits) {
           open: Number(parseFloat(c.mid.o).toFixed(digits)),
           high: Number(parseFloat(c.mid.h).toFixed(digits)),
           low: Number(parseFloat(c.mid.l).toFixed(digits)),
-          close: Number(parseFloat(c.mid.c).toFixed(digits))
+          close: Number(parseFloat(c.mid.c).toFixed(digits)),
+          // Contratos (ticks) de la vela: lo usa el agente de volumen
+          volume: Number(c.volume || 0)
         });
       }
     }
@@ -149,6 +160,35 @@ module.exports = async function handler(req, res) {
   const headers = { Authorization: `Bearer ${token}` };
 
   try {
+    // --- Precio en vivo (respuesta mínima, para el tick del gráfico) -------
+    if (action === "price") {
+      const pr = await fetch(
+        `${baseUrl}/accounts/${accountId}/pricing?instruments=${inst.raw}`,
+        { headers }
+      );
+      if (!pr.ok) {
+        return res.status(pr.status).json({ success: false, error: "Upstream pricing failed" });
+      }
+      const pj = await pr.json();
+      const p = (pj.prices && pj.prices[0]) || null;
+      if (!p) {
+        return res.status(502).json({ success: false, error: "Sin precio" });
+      }
+      const bid = parseFloat(p.bids && p.bids[0] && p.bids[0].price);
+      const ask = parseFloat(p.asks && p.asks[0] && p.asks[0].price);
+      const mid = Number.isFinite(bid) && Number.isFinite(ask) ? (bid + ask) / 2 : null;
+      const t = p.time ? Math.floor(new Date(p.time).getTime() / 1000) : Math.floor(Date.now() / 1000);
+      return res.status(200).json({
+        success: true,
+        symbol: inst.key,
+        bid,
+        ask,
+        mid,
+        time: t,
+        tradeable: p.tradeable !== false
+      });
+    }
+
     if (action === "candles") {
       const tf = String((req.query && req.query.tf) || "M15").toUpperCase();
       if (!ALLOWED_TFS.has(tf)) {

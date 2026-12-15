@@ -406,6 +406,92 @@
     }
   }
 
+  // ==================== CONTROL DE ROBOTS (MARO / SMART+IA) ====================
+  let botsState = null;
+
+  async function pollBots() {
+    try {
+      const r = await fetch(`${getMt5BaseUrl()}/api/bots`, { cache: "no-store" });
+      const j = await r.json();
+      if (!j.success) return;
+      botsState = j.bots;
+      renderRobots();
+    } catch (_) {}
+  }
+
+  function renderRobots() {
+    const s = botsState;
+    if (!s) return;
+    const pintar = (id, encendido) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("on", Boolean(encendido));
+      el.dataset.on = encendido ? "1" : "0";
+      el.title = encendido ? "Activo · clic para pausar" : "Pausado · clic para activar";
+    };
+    pintar("rbAll", s.maestro);
+    // El switch de cada robot refleja si el EA está CARGADO en MT5
+    const cargados = s.cargados || {};
+    pintar("rbMaro", cargados.MARO !== undefined ? cargados.MARO : s.maro_on);
+    pintar("rbSmart", cargados.SMART_IA !== undefined ? cargados.SMART_IA : s.smart_on);
+    pintar("rbSmart30", cargados.SMART_M30 !== undefined ? cargados.SMART_M30 : false);
+    pintar("rbCent", cargados.CENTINELA !== undefined ? cargados.CENTINELA : Boolean(s.maestro));
+
+    const modo = document.getElementById("rbMaroModo");
+    if (modo) {
+      const auto = s.maro_auto !== false;
+      modo.textContent = auto ? "AUTO" : "SEÑALES";
+      modo.classList.toggle("senal", !auto);
+      modo.title = auto ? "MARO ejecuta órdenes · clic para solo señales" : "MARO solo avisa · clic para auto-trading";
+    }
+  }
+
+  async function cambiarRobot(bot, enabled, modo) {
+    try {
+      if (bot === "ALL" || modo) {
+        // Interruptor maestro y modo AUTO/SEÑALES: solo archivos de control
+        await fetch(`${getMt5BaseUrl()}/api/bots`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bot, enabled, modo, reason: "Panel del Radar" })
+        });
+      } else {
+        // MARO / SMART+IA: carga o retira el EA del gráfico en MT5
+        await fetch(`${getMt5BaseUrl()}/api/bots/chart`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bot, on: enabled, reason: "Panel del Radar" })
+        });
+      }
+    } catch (_) {}
+    pollBots();
+  }
+
+  function montarControlRobots() {
+    const alternar = (id, bot) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("click", () => {
+        const encendido = el.dataset.on === "1";
+        cambiarRobot(bot, !encendido);
+      });
+    };
+    alternar("rbAll", "ALL");
+    alternar("rbMaro", "MARO");
+    alternar("rbSmart", "SMART_IA");
+    alternar("rbSmart30", "SMART_M30");
+    alternar("rbCent", "CENTINELA");
+
+    const modo = document.getElementById("rbMaroModo");
+    if (modo) {
+      modo.addEventListener("click", () => {
+        const auto = modo.textContent.trim() === "AUTO";
+        cambiarRobot("MARO", true, auto ? "senal" : "auto");
+      });
+    }
+    pollBots();
+  }
+
   // ==================== PANEL DE EJECUCIÓN MT5 ====================
   async function pollMt5Status() {
     const base = getMt5BaseUrl();
@@ -421,6 +507,15 @@
       const j = await r.json();
       if (!r.ok || !j.success) throw new Error(j.error || "MT5 no disponible");
       mt5State = j;
+      // El gráfico dibuja entrada/SL/TP con estos datos.
+      window.__MARO_MT5 = {
+        terminal: j.terminal,
+        symbol: sym,
+        positions: j.positions || [],
+        balance: j.balance,
+        ts: Date.now()
+      };
+      try { window.dispatchEvent(new CustomEvent("maro:posiciones", { detail: window.__MARO_MT5 })); } catch (_) {}
       if (badge) {
         const ejecutor = j.ejecutor === false ? " · sin ejecutor" : "";
         badge.textContent = `🟢 #${j.login} ${j.is_real ? "REAL" : "DEMO"}${ejecutor}`;
@@ -438,6 +533,8 @@
       renderMt5Positions(j.positions || []);
     } catch (err) {
       mt5State = null;
+      window.__MARO_MT5 = { terminal: term, symbol: sym, positions: [], ts: Date.now() };
+      try { window.dispatchEvent(new CustomEvent("maro:posiciones", { detail: window.__MARO_MT5 })); } catch (_) {}
       // El puente puede estar arriba y aun así la cuenta no ser operable
       // (sin saldo, sin sincronizar). Se muestra el motivo real, no "offline".
       if (badge) {
@@ -483,8 +580,35 @@
     const inst = api ? api.getActiveInst() : { mt5: "XAUUSD", digits: 2 };
     const sym = inst ? inst.mt5 : "XAUUSD";
     const lots = parseFloat(document.getElementById("mt5InpLots")?.value || "0.01");
-    const sl = parseFloat(document.getElementById("mt5InpSl")?.value || "0") || 0;
-    const tp = parseFloat(document.getElementById("mt5InpTp")?.value || "0") || 0;
+    let sl = parseFloat(document.getElementById("mt5InpSl")?.value || "0") || 0;
+    let tp = parseFloat(document.getElementById("mt5InpTp")?.value || "0") || 0;
+
+    // --- Validación de SL/TP: el stop va SIEMPRE del lado del riesgo -----
+    // BUY: SL debajo del precio, TP arriba.  SELL: SL arriba, TP debajo.
+    const ref = mt5State ? (side === "BUY" ? Number(mt5State.ask) : Number(mt5State.bid)) : 0;
+    if (ref > 0 && (sl > 0 || tp > 0)) {
+      const slMal = sl > 0 && (side === "BUY" ? sl >= ref : sl <= ref);
+      const tpMal = tp > 0 && (side === "BUY" ? tp <= ref : tp >= ref);
+
+      if (slMal && tpMal && sl > 0 && tp > 0) {
+        // Los dos están al revés: se pulsó Auto del lado contrario.
+        const tmp = sl;
+        sl = tp;
+        tp = tmp;
+        const slInp = document.getElementById("mt5InpSl");
+        const tpInp = document.getElementById("mt5InpTp");
+        if (slInp) slInp.value = sl.toFixed(inst.digits);
+        if (tpInp) tpInp.value = tp.toFixed(inst.digits);
+      } else if (slMal || tpMal) {
+        const cual = slMal ? "Stop Loss" : "Take Profit";
+        const donde = side === "BUY" ? (slMal ? "debajo" : "arriba") : (slMal ? "arriba" : "debajo");
+        if (msgEl) {
+          msgEl.textContent = `⚠️ ${cual} inválido: en ${side} debe estar ${donde} del precio actual (${ref})`;
+          msgEl.style.color = "#ffb020";
+        }
+        return;
+      }
+    }
 
     if (term === "PEPPERSTONE") {
       const ok = window.confirm(`⚠️ CUENTA REAL (Pepperstone-01)\n\n¿Confirmas enviar ${side} ${lots} lotes en ${sym}?\nSL: ${sl || "Sin SL"} | TP: ${tp || "Sin TP"}`);
@@ -492,14 +616,23 @@
     }
 
     if (msgEl) { msgEl.textContent = `Enviando ${side} ${lots} ${sym}...`; msgEl.style.color = "#00f0ff"; }
+    // Se envían también las distancias en puntos: el EA recalcula SL/TP con
+    // el precio vivo al ejecutar, así un movimiento entre la validación y el
+    // envío no produce el error 10016 ("stops inválidos").
+    const punto = Math.pow(10, -Number(inst.digits || 5));
+    const slDist = ref > 0 && sl > 0 ? Math.round(Math.abs(sl - ref) / punto) : 0;
+    const tpDist = ref > 0 && tp > 0 ? Math.round(Math.abs(tp - ref) / punto) : 0;
     try {
       const r = await fetch(`${getMt5BaseUrl()}/api/mt5/order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ terminal: term, symbol: sym, side, lots, sl, tp, comment: "RadarMARO" })
+        body: JSON.stringify({
+          terminal: term, symbol: sym, side, lots, sl, tp,
+          sl_dist: slDist, tp_dist: tpDist, comment: "RadarMARO"
+        })
       });
       const j = await r.json();
-      if (!r.ok || !j.success) throw new Error(j.error || "Orden rechazada");
+      if (!r.ok || !j.success) throw new Error(j.mensaje || j.error || "Orden rechazada");
       if (msgEl) {
         msgEl.textContent = `✅ Ejecutada ${j.side} ${j.lots} ${j.symbol} @ ${j.price} (Ticket #${j.ticket})`;
         msgEl.style.color = "#00e676";
@@ -704,7 +837,7 @@
         <span id="proIndMacd">MACD: --</span>
         <span id="proIndAtr">ATR(14): --</span>
         <span id="proIndSt">Supertrend: --</span>
-        <span style="margin-left:auto;color:#64748b;">Refresco gráfico: 1 min (M1/M5/M15)</span>
+        <span style="margin-left:auto;color:#00e676;">● Tiempo real · precio cada 3 s · velas cada 15 s</span>
       `;
       tvBox.appendChild(osc);
     }
@@ -757,6 +890,34 @@
     mt5Panel.id = "proMt5Panel";
     mt5Panel.className = "pro-mt5-panel";
     mt5Panel.innerHTML = `
+      <div class="rb-box">
+        <div class="rb-title">🤖 ROBOTS</div>
+        <div class="rb-row">
+          <span title="Interruptor maestro: pausa todos los robots">Maestro</span>
+          <button type="button" class="rb-sw" id="rbAll" title="Activar / pausar todos"></button>
+        </div>
+        <div class="rb-row">
+          <span title="MARO en GBPUSD M15">MARO</span>
+          <button type="button" class="rb-sw" id="rbMaro" title="Activar / pausar MARO"></button>
+        </div>
+        <div class="rb-row rb-modo">
+          <span>Modo</span>
+          <button type="button" class="rb-modo-btn" id="rbMaroModo" title="Alternar AUTO-TRADING / SOLO SEÑALES">AUTO</button>
+        </div>
+        <div class="rb-row">
+          <span title="SMART+IA Gold Specialist en XAUUSD M1">SMART+IA GOLD</span>
+          <button type="button" class="rb-sw" id="rbSmart" title="Activar / pausar SMART+IA Gold Specialist (XAUUSD M1)"></button>
+        </div>
+        <div class="rb-row">
+          <span title="SMART+IA Origen M30 en GBPUSD M30 / XAUUSD M30">SMART+IA M30</span>
+          <button type="button" class="rb-sw" id="rbSmart30" title="Activar / pausar SMART+IA Origen M30"></button>
+        </div>
+        <div class="rb-row">
+          <span title="CENTINELA en GBPUSD M5 / XAUUSD M5">CENTINELA</span>
+          <button type="button" class="rb-sw" id="rbCent" title="Activar / pausar CENTINELA"></button>
+        </div>
+      </div>
+
       <div class="pro-mt5-head">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <strong style="color:#f5b301;font-size:14px;">⚡ Operar Cuenta MT5 desde el Radar</strong>
@@ -811,7 +972,22 @@
         </table>
       </div>
     `;
-    master.appendChild(mt5Panel);
+    // El panel de operación se acopla a la derecha del gráfico, DENTRO de la
+    // misma tarjeta del chart SMC. Se envuelve el escenario en una fila.
+    mt5Panel.classList.add("mt5-rail");
+    const mt5Stage = document.getElementById("cpChartStage");
+    const mt5Box = mt5Stage ? mt5Stage.parentElement : null;
+    if (mt5Stage && mt5Box) {
+      const mt5Fila = document.createElement("div");
+      mt5Fila.className = "cp-chart-row";
+      mt5Box.insertBefore(mt5Fila, mt5Stage);
+      mt5Fila.appendChild(mt5Stage);
+      mt5Fila.appendChild(mt5Panel);
+      // el gráfico recalcula su ancho (ResizeObserver + evento)
+      window.dispatchEvent(new Event("resize"));
+    } else {
+      master.appendChild(mt5Panel);
+    }
 
     const sel = document.getElementById("mt5TermSelect");
     if (sel) {
@@ -828,6 +1004,7 @@
         pollMt5Status();
       });
     }
+    montarControlRobots();
     document.getElementById("mt5BtnRefresh")?.addEventListener("click", pollMt5Status);
     document.getElementById("mt5AutoBuySlTp")?.addEventListener("click", () => autoFillSlTp("BUY"));
     document.getElementById("mt5AutoSellSlTp")?.addEventListener("click", () => autoFillSlTp("SELL"));
@@ -835,7 +1012,9 @@
     document.getElementById("mt5BtnSell")?.addEventListener("click", () => sendMt5Order("SELL"));
 
     pollMt5Status();
-    if (!mt5PollTimer) mt5PollTimer = setInterval(pollMt5Status, 10000);
+    if (!mt5PollTimer) mt5PollTimer = setInterval(() => { pollMt5Status(); pollBots(); }, 10000);
+    // El gráfico puede pedir un refresco inmediato (tras mover SL/TP o cerrar)
+    window.addEventListener("maro:mt5-refresh", () => { pollMt5Status(); });
 
     return true;
   }

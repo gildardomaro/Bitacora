@@ -618,6 +618,149 @@ h1, h2, h3, h4, .section-title, .radar-asset-title, .card-title {
 
 /* --------------------------- copiloto y paneles -------------------------- */
 
+/* El panel de operación MT5 se acopla DENTRO de la tarjeta del gráfico,
+   a su derecha, ocupando como máximo el 10% del ancho de la pantalla. */
+.cp-chart-row {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  gap: 8px;
+  padding: 8px;
+}
+
+.cp-chart-row .cp-chart-stage {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* El botón flotante duplicaba al de la barra superior */
+.cp-float-expand-btn {
+  display: none !important;
+}
+
+/* El gráfico ocupa toda la altura disponible de la tarjeta */
+.cp-chart-row .cp-chart-stage {
+  min-height: 0;
+}
+
+.cp-chart-row #cp_lw_chart {
+  height: 100% !important;
+}
+
+.cp-chart-row .mt5-rail {
+  flex: 0 0 10vw;
+  width: 10vw;
+  min-width: 118px;
+  max-width: 190px;
+  align-self: stretch;
+  margin: 0 !important;
+  max-height: none;
+  border-radius: 10px;
+  border-left: 1px solid rgba(245, 179, 1, 0.28);
+}
+
+/* En pantallas angostas el riel pasa debajo del gráfico */
+@media (max-width: 1100px) {
+  .cp-chart-row { flex-direction: column; }
+  .cp-chart-row .mt5-rail {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* La tarjeta mantiene su altura al estar en modo pantalla completa */
+.copilot-master-panel.cp-expanded .cp-chart-row {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.copilot-master-panel.cp-expanded .cp-chart-row .cp-chart-stage {
+  height: 100%;
+  min-height: 0;
+}
+
+.mt5-rail {
+  margin: 0 !important;
+  padding: 10px 8px !important;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.mt5-rail .pro-mt5-head {
+  margin-bottom: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.mt5-rail .pro-mt5-head > div:first-child { gap: 4px !important; }
+.mt5-rail .pro-mt5-head strong { font-size: 11px !important; line-height: 1.2; }
+.mt5-rail #mt5TradeSymBadge,
+.mt5-rail #mt5ConnBadge {
+  font-size: 8.5px !important;
+  padding: 2px 5px !important;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+.mt5-rail #mt5TermSelect { width: 100%; font-size: 9.5px !important; padding: 4px 5px !important; }
+.mt5-rail #mt5BridgeUrl { display: none; }
+
+.mt5-rail .pro-mt5-stats {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  margin-bottom: 0;
+}
+.mt5-rail .pro-mt5-stat { padding: 4px 6px; border-radius: 6px; }
+.mt5-rail .pro-mt5-stat small { font-size: 8px; letter-spacing: .04em; }
+.mt5-rail .pro-mt5-stat strong { font-size: 11.5px; }
+.mt5-rail #mt5ValQuote { font-size: 9.5px !important; }
+
+.mt5-rail .pro-mt5-form {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  margin-bottom: 0;
+}
+.mt5-rail .pro-mt5-field label { font-size: 8.5px; }
+.mt5-rail .pro-mt5-field input {
+  width: 100% !important;
+  padding: 4px 6px !important;
+  font-size: 11px !important;
+}
+.mt5-rail .pro-btn-buy,
+.mt5-rail .pro-btn-sell {
+  width: 100%;
+  padding: 7px 4px !important;
+  font-size: 10px !important;
+  letter-spacing: .02em;
+}
+.mt5-rail .pro-btn-sec { width: 100%; padding: 4px !important; font-size: 9px !important; }
+
+/* Posiciones: lista compacta (sin cabecera ni columnas anchas) */
+.mt5-rail .pro-mt5-table { font-size: 9px; margin-top: 2px; }
+.mt5-rail .pro-mt5-table thead { display: none; }
+.mt5-rail .pro-mt5-table th,
+.mt5-rail .pro-mt5-table td { padding: 3px 2px !important; font-size: 9px; }
+.mt5-rail .pro-mt5-table th:nth-child(2), .mt5-rail .pro-mt5-table td:nth-child(2),
+.mt5-rail .pro-mt5-table th:nth-child(3), .mt5-rail .pro-mt5-table td:nth-child(3),
+.mt5-rail .pro-mt5-table th:nth-child(5), .mt5-rail .pro-mt5-table td:nth-child(5) {
+  display: none;
+}
+.mt5-rail .pro-close-btn { padding: 2px 4px !important; font-size: 9px !important; }
+.mt5-rail #mt5OrderMsg { font-size: 9px !important; min-height: 0 !important; margin-bottom: 0 !important; }
+
 .copilot-master-panel {
   border-radius: 18px;
   border: 1px solid var(--line);
@@ -772,4 +915,605 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid rgba(0, 229, 255, 0.55);
   outline-offset: 2px;
+}
+
+/* ------------------- aviso al mover SL/TP o cerrar ------------------- */
+
+.cp-pos-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 46px;
+  transform: translateX(-50%) translateY(6px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #ffb4b4;
+  background: rgba(40, 8, 14, .95);
+  border: 1px solid rgba(255, 82, 82, .5);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  z-index: 12;
+}
+
+.cp-pos-toast.ok {
+  color: #a9f2ff;
+  background: rgba(6, 24, 32, .95);
+  border-color: rgba(0, 229, 255, .5);
+}
+
+.cp-pos-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ------------------- control de robots en el riel ------------------- */
+
+.rb-box {
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .02);
+  border-radius: 9px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rb-title {
+  font-size: 8.5px;
+  letter-spacing: .08em;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.rb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 9.5px;
+  color: #cbd5e1;
+}
+
+.rb-sw {
+  position: relative;
+  width: 27px;
+  height: 14px;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .07);
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.rb-sw::after {
+  content: "";
+  position: absolute;
+  top: 1.5px;
+  left: 1.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #94a3b8;
+  transition: transform .16s ease, background .16s ease;
+}
+
+.rb-sw.on {
+  background: rgba(0, 230, 118, .26);
+  border-color: rgba(0, 230, 118, .6);
+}
+
+.rb-sw.on::after {
+  transform: translateX(12px);
+  background: #00e676;
+}
+
+.rb-modo-btn {
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid rgba(0, 229, 255, .4);
+  background: rgba(0, 229, 255, .1);
+  color: #7ee8ff;
+}
+
+.rb-modo-btn.senal {
+  border-color: rgba(251, 191, 36, .5);
+  background: rgba(251, 191, 36, .12);
+  color: #fbbf24;
+}
+
+/* ------------------------- agentes de mercado ------------------------- */
+
+.ag-card {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(13, 18, 28, .96), rgba(8, 12, 20, .96));
+  border: 1px solid var(--line);
+}
+
+.ag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ag-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--txt-3);
+}
+
+.ag-global {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, .03);
+}
+
+.ag-global.ag-alza { border-color: rgba(0, 230, 118, .5); background: rgba(0, 230, 118, .08); }
+.ag-global.ag-baja { border-color: rgba(255, 45, 85, .5); background: rgba(255, 45, 85, .08); }
+
+.ag-senal { font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.ag-alza .ag-senal { color: #00e676; }
+.ag-baja .ag-senal { color: #ff2d55; }
+.ag-neutro .ag-senal { color: #94a3b8; }
+
+.ag-big { font-size: 24px; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--txt); }
+.ag-sub { font-size: 11px; color: var(--txt-3); }
+
+.ag-barra {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .06);
+  margin: 6px 0;
+}
+
+.ag-compra { background: linear-gradient(90deg, #00c853, #00e676); }
+.ag-venta { background: linear-gradient(90deg, #ff1744, #d50000); }
+
+.ag-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+
+.ag-fila {
+  display: grid;
+  grid-template-columns: 150px minmax(120px, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.ag-nombre { color: var(--txt-2); font-weight: 600; }
+.ag-pct { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--txt); text-align: right; }
+
+.ag-motivo {
+  grid-column: 2 / 4;
+  font-size: 10.5px;
+  color: var(--txt-3);
+  margin-top: -4px;
+}
+
+.ag-control {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--txt-3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ag-control input[type="range"] { width: 160px; accent-color: #00e5ff; }
+
+.ag-riesgo {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--txt-2);
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.ag-lotes { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #7ee8ff; }
+
+.ag-aplicar {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  color: #04130a;
+  background: linear-gradient(135deg, #00c853, #00e676);
+  border: none;
+}
+
+.ag-error { font-size: 11.5px; color: #ff8a80; padding: 8px 0; }
+
+/* Panel de agentes al inicio del Radar */
+.ag-card-top {
+  margin: 14px auto 0;
+  width: calc(100% - 32px);
+  max-width: 1500px;
+}
+
+.ag-activo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--txt-3);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.ag-activo select {
+  background: #070b12;
+  color: #f8fafc;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .ag-fila { grid-template-columns: 110px minmax(90px, 1fr) 40px; }
+  .ag-head { flex-wrap: wrap; }
+}
+
+/* ------------------------ ejecución automática ------------------------ */
+
+.at-card {
+  margin: 10px auto 0;
+  width: calc(100% - 32px);
+  max-width: 1500px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(10, 14, 22, .94);
+  border: 1px solid var(--line);
+}
+
+.at-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.at-titulo {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  color: var(--txt-2);
+}
+
+.at-info { font-size: 10.5px; color: var(--txt-3); }
+
+.at-sw {
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 82, 82, .5);
+  background: rgba(255, 82, 82, .12);
+  color: #ff8a80;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+
+.at-sw.on {
+  border-color: rgba(0, 230, 118, .55);
+  background: rgba(0, 230, 118, .14);
+  color: #00e676;
+}
+
+.at-log {
+  margin-top: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--txt-3);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.at-log .at-vacio { color: #5d6b80; font-style: italic; }
+
+.at-cfg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: var(--txt-3);
+}
+
+.at-cfg label { display: inline-flex; align-items: center; gap: 6px; }
+
+.at-cfg input {
+  width: 74px;
+  background: #070b12;
+  color: #f8fafc;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  padding: 4px 7px;
+  font-size: 11.5px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.at-cfg-hint { margin-left: auto; color: #5d6b80; }
+
+/* ======================= CENTINELA 3D ======================= */
+
+.c3d-wrap {
+  margin: 14px auto 0;
+  width: calc(100% - 32px);
+  max-width: 1500px;
+  perspective: 1200px;
+}
+
+.c3d-card {
+  position: relative;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 15% 0%, rgba(0, 229, 255, .10), transparent 60%),
+    linear-gradient(160deg, rgba(14, 20, 32, .97), rgba(6, 10, 17, .98));
+  border: 1px solid rgba(0, 229, 255, .22);
+  box-shadow:
+    0 24px 50px -20px rgba(0, 0, 0, .85),
+    inset 0 1px 0 rgba(255, 255, 255, .06);
+  transform: rotateX(4deg) rotateY(-1.5deg);
+  transform-style: preserve-3d;
+  transition: transform .35s ease, box-shadow .35s ease;
+  overflow: hidden;
+}
+
+.c3d-card:hover {
+  transform: rotateX(0deg) rotateY(0deg) translateZ(14px);
+  box-shadow: 0 32px 60px -22px rgba(0, 229, 255, .35),
+              inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+
+.c3d-glow {
+  position: absolute;
+  inset: -40% -10% auto -10%;
+  height: 160px;
+  background: radial-gradient(closest-side, rgba(0, 229, 255, .22), transparent 70%);
+  pointer-events: none;
+  filter: blur(8px);
+}
+
+.c3d-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 2;
+}
+
+.c3d-title {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: .12em;
+  color: #e9f6ff;
+  text-shadow: 0 0 18px rgba(0, 229, 255, .45);
+}
+
+.c3d-live { font-size: 10px; color: var(--txt-3); margin-left: 8px; letter-spacing: .06em; }
+
+.c3d-tags { display: flex; gap: 10px; font-size: 10px; color: var(--txt-3); }
+.c3d-tags span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, .03);
+}
+
+.c3d-btn {
+  margin-left: auto;
+  padding: 6px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 82, 82, .55);
+  background: rgba(255, 82, 82, .12);
+  color: #ff8a80;
+  font-weight: 800;
+  font-size: 10.5px;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transform: translateZ(20px);
+}
+
+.c3d-btn.on { border-color: rgba(0, 230, 118, .6); background: rgba(0, 230, 118, .14); color: #00e676; }
+
+.c3d-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 14px;
+  margin: 16px 0 4px;
+  transform: translateZ(30px);
+}
+
+.c3d-dial { text-align: center; }
+
+.c3d-dial-ring {
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(6, 10, 17, .95) 58%, transparent 59%),
+    conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255, 255, 255, .08) 0);
+  box-shadow: 0 0 22px -6px var(--c), inset 0 0 18px rgba(0, 0, 0, .7);
+}
+
+.c3d-dial small { font-size: 10px; color: var(--txt-3); letter-spacing: .05em; }
+
+.c3d-decision {
+  position: relative;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 229, 255, .25);
+  background: linear-gradient(180deg, rgba(0, 229, 255, .07), rgba(0, 229, 255, .02));
+  transform: translateZ(16px);
+  overflow: hidden;
+}
+
+.c3d-scan {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, rgba(0, 229, 255, .18), transparent);
+  height: 40%;
+  animation: c3d-scan 4.5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes c3d-scan {
+  0% { transform: translateY(-120%); }
+  100% { transform: translateY(320%); }
+}
+
+.c3d-dlabel { font-size: 9.5px; letter-spacing: .14em; color: #6c8ba3; margin-bottom: 4px; }
+.c3d-dvalue {
+  font-family: 'Outfit', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: #9ff3ff;
+  text-shadow: 0 0 20px rgba(0, 229, 255, .5);
+  letter-spacing: .04em;
+}
+.c3d-dmotivo { font-size: 11px; color: var(--txt-2); margin-top: 3px; }
+
+.c3d-log { margin-top: 14px; transform: translateZ(10px); }
+.c3d-row {
+  display: grid;
+  grid-template-columns: 62px 120px 1fr;
+  gap: 10px;
+  font-size: 10.5px;
+  color: var(--txt-2);
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, .05);
+}
+.c3d-h { font-family: 'JetBrains Mono', monospace; color: #5d6b80; }
+.c3d-a { color: #7ee8ff; font-weight: 700; }
+.c3d-muted { color: #5d6b80; font-style: italic; }
+
+.c3d-foot {
+  margin-top: 12px;
+  font-size: 9.5px;
+  color: #4d5c70;
+  letter-spacing: .06em;
+  transform: translateZ(6px);
+}
+
+.c3d-off { font-size: 11px; color: var(--txt-3); padding: 8px 0; }
+
+@media (max-width: 760px) {
+  .c3d-card { transform: none; }
+  .c3d-row { grid-template-columns: 54px 1fr; }
+  .c3d-row .c3d-m { display: none; }
+}
+
+/* ============ piel 3D compartida para el resto de paneles ============ */
+
+.ag-card,
+.at-card {
+  position: relative;
+  perspective: 1400px;
+  background:
+    radial-gradient(120% 80% at 12% 0%, rgba(0, 229, 255, .08), transparent 60%),
+    linear-gradient(160deg, rgba(14, 20, 32, .96), rgba(6, 10, 17, .98)) !important;
+  border: 1px solid rgba(0, 229, 255, .18) !important;
+  box-shadow: 0 20px 44px -22px rgba(0, 0, 0, .9),
+              inset 0 1px 0 rgba(255, 255, 255, .05);
+  transform: rotateX(2.5deg);
+  transform-style: preserve-3d;
+  transition: transform .35s ease, box-shadow .35s ease;
+}
+
+.ag-card:hover,
+.at-card:hover {
+  transform: rotateX(0deg) translateZ(10px);
+  box-shadow: 0 28px 54px -24px rgba(0, 229, 255, .3),
+              inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+.ag-titulo,
+.at-titulo {
+  color: #e9f6ff !important;
+  text-shadow: 0 0 16px rgba(0, 229, 255, .35);
+  letter-spacing: .12em !important;
+}
+
+.ag-global {
+  box-shadow: 0 0 26px -10px rgba(0, 229, 255, .6);
+  transform: translateZ(18px);
+}
+
+.ag-fila,
+.at-log,
+.ag-riesgo { transform: translateZ(8px); }
+
+@media (max-width: 760px) {
+  .ag-card, .at-card { transform: none; }
+}
+/** LIMPIEZA DE PANELES REPETITIVOS **/
+/* La franja de 4 mini-tarjetas y las 3 tarjetas grandes de análisis
+   repetian lo que ya calculan los agentes de mercado. */
+.radar-summary-strip { display: none !important; }
+#publicRadarGrid { display: none !important; }
+/* El calendario queda visible siempre (ya no depende del filtro) */
+#publicCalendarPanel { display: block !important; }
+/* La fila de filtros solo conserva utilidad para el calendario */
+.radar-nav-filters .radar-filter-btn[data-radar-filter="ALL"],
+.radar-nav-filters .radar-filter-btn[data-radar-filter="GBPUSD"],
+.radar-nav-filters .radar-filter-btn[data-radar-filter="XAUUSD"],
+.radar-nav-filters .radar-filter-btn[data-radar-filter="AUDUSD"] { display: none !important; }
+
+
+
+
+/* ===== MEDUSA IA · avatar animado del centinela ===== */
+/* El boton se ensancha hacia la izquierda: asi la medusa tiene espacio
+   de movimiento y sigue siendo clicable/arrastrable en toda su area. */
+.aura-btn { width: 380px !important; margin-left: -208px; overflow: visible; background: transparent !important; }
+.medusa-av { width: 100%; height: 222px; position: relative; }
+.medusa-av canvas { display: block; pointer-events: none; background: transparent !important; }
+.aura-btn .medusa-av { filter: drop-shadow(0 14px 26px rgba(56,189,248,.32)); }
+.aura-btn:hover .medusa-av { filter: drop-shadow(0 18px 34px rgba(56,189,248,.5)); }
+/* Fondo totalmente transparente: se quita el halo oscuro detras del avatar */
+.aura::before { background: none !important; filter: none !important; opacity: 0 !important; }
+.aura { background: transparent !important; }
+@media (max-width: 620px) {
+  .aura-btn { width: 290px !important; margin-left: -118px; }
 }

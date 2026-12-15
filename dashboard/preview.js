@@ -215,6 +215,28 @@
 
   const noteOf = (t) => state.notes["tk_" + t.ticket] || "";
 
+  /* Estrategia: la del bot (viene en los datos) o la que escribe el trader. */
+  const stratOf = (t) => state.notes["st_" + t.ticket] || t.strategy || "";
+  const stratEsBot = (t) => Boolean(t.strategy) && t.strategy !== "Entrada manual";
+
+  async function saveStrategy(ticket, text) {
+    const key = "st_" + ticket;
+    const clean = String(text || "").trim();
+    if (clean) state.notes[key] = clean;
+    else delete state.notes[key];
+    try {
+      localStorage.setItem(NOTES_KEY, JSON.stringify(state.notes));
+    } catch (_) {}
+    try {
+      await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, note: clean }),
+      });
+    } catch (_) {}
+    renderTable();
+  }
+
   async function syncNotes() {
     try {
       const r = await fetch("/api/notes", { cache: "no-store" });
@@ -477,7 +499,7 @@
 
     const byStrat = new Map();
     for (const t of baseTrades()) {
-      const m = byStrat.get(t.strategy) || [];
+      const m = byStrat.get(stratOf(t)) || [];
       m.push(t);
       byStrat.set(t.strategy, m);
     }
@@ -701,7 +723,7 @@
     const byStrat = new Map();
     const byDow = new Map();
     for (const t of baseTrades()) {
-      const s = byStrat.get(t.strategy) || { p: 0, n: 0 };
+      const s = byStrat.get(stratOf(t)) || { p: 0, n: 0 };
       s.p += t.profit;
       s.n++;
       byStrat.set(t.strategy, s);
@@ -743,7 +765,7 @@
       return (
         String(t.ticket).includes(q) ||
         t.symbol.toLowerCase().includes(q) ||
-        t.strategy.toLowerCase().includes(q) ||
+        stratOf(t).toLowerCase().includes(q) ||
         t.result.toLowerCase().includes(q) ||
         t.date.includes(q) ||
         noteOf(t).toLowerCase().includes(q)
@@ -756,7 +778,7 @@
     const copy = list.slice();
     copy.sort((a, b) => {
       let va = a[key], vb = b[key];
-      if (key === "strategy") { va = String(va); vb = String(vb); }
+      if (key === "strategy") { va = stratOf(a); vb = stratOf(b); }
       if (typeof va === "string") return va < vb ? -dir : va > vb ? dir : 0;
       return (va - vb) * dir;
     });
@@ -790,7 +812,10 @@
           '<td class="num">' + t.lot.toFixed(2) + "</td>" +
           '<td><span class="tag ' + (up ? "win" : "loss") + '">' + (up ? "WIN" : "LOSS") + "</span></td>" +
           '<td class="pnl ' + (up ? "up" : "down") + '">' + (up ? "+" : "") + usd(t.profit) + "</td>" +
-          '<td><span style="font-size:11px;color:var(--txt-3)">' + esc(t.strategy) + "</span></td>" +
+          '<td><input class="strat-input' + (stratEsBot(t) ? " is-bot" : "") + '" data-ticket="' + t.ticket +
+            '" value="' + esc(stratOf(t)) + '" placeholder="Escribir estrategia…" title="' +
+            (stratEsBot(t) ? "Detectada del bot · puedes cambiarla" : "Operación manual · escribe la estrategia") +
+            '"></td>' +
           '<td><div class="note-mini ' + (note ? "has" : "none") + '">' + esc(note || "Agregar nota…") + "</div></td>" +
           "</tr>"
         );
@@ -804,6 +829,29 @@
 
     $$("#tbody tr").forEach((tr) => {
       tr.onclick = () => openDrawer(num(tr.dataset.ticket));
+    });
+
+    // Columna Estrategia: celda editable en línea (como la nota)
+    $$("#tbody .strat-input").forEach((inp) => {
+      inp.addEventListener("click", (e) => e.stopPropagation());
+      inp.addEventListener("mousedown", (e) => e.stopPropagation());
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          inp.blur();
+        } else if (e.key === "Escape") {
+          const tk = num(inp.dataset.ticket);
+          const t = baseTrades().filter((x) => x.ticket === tk)[0];
+          inp.value = t ? stratOf(t) : "";
+          inp.blur();
+        }
+      });
+      inp.addEventListener("blur", () => {
+        const tk = num(inp.dataset.ticket);
+        const t = baseTrades().filter((x) => x.ticket === tk)[0];
+        const antes = t ? stratOf(t) : "";
+        if (inp.value.trim() !== antes) saveStrategy(tk, inp.value);
+      });
     });
 
     $$(".trades thead th[data-sort]").forEach((th) => {
@@ -834,7 +882,7 @@
       "<div><span>Tipo</span><strong>" + esc(t.type) + "</strong></div>" +
       "<div><span>Lote</span><strong>" + t.lot.toFixed(2) + "</strong></div>" +
       "<div><span>Resultado</span><strong class=\"" + (up ? "up" : "down") + "\">" + (up ? "+" : "") + usd(t.profit) + "</strong></div>" +
-      "<div><span>Estrategia</span><strong>" + esc(t.strategy) + "</strong></div>" +
+      "<div><span>Estrategia</span><strong>" + esc(stratOf(t) || "—") + "</strong></div>" +
       "<div><span>Entrada</span><strong>" + (t.price || "—") + "</strong></div>" +
       "<div><span>SL / TP</span><strong>" + (t.sl || "—") + " / " + (t.tp || "—") + "</strong></div>" +
       "</div>" +
@@ -843,7 +891,7 @@
       '<textarea class="drawer-note" id="dNote" placeholder="Qué viste, qué hiciste, qué repetirías…">' + esc(noteOf(t)) + "</textarea>" +
       '<div class="drawer-actions">' +
       '<button class="btn-primary" id="dSave">Guardar nota</button>' +
-      '<button class="btn-ghost" id="dAsk">Preguntar a Aura</button>' +
+      '<button class="btn-ghost" id="dAsk">Preguntar a Centinela</button>' +
       '<span class="drawer-saved" id="dSaved">✓ guardado</span>' +
       "</div>";
 
@@ -1232,7 +1280,7 @@
     if (!voiceOn) {
       stopSpeech();
     } else if (announce) {
-      speakAnswer("Voz activada. Soy Aura.");
+      speakAnswer("Voz activada. Soy Centinela.");
     }
   }
 
@@ -1266,7 +1314,7 @@
 
   function coWelcome() {
     $("#coMsgs").innerHTML =
-      '<div class="msg bot"><p><strong>Soy Aura.</strong> Tengo tus ' + baseTrades().length + " operaciones, sus notas y el calendario del Radar. " +
+      '<div class="msg bot"><p><strong>Soy Centinela.</strong> Tengo tus ' + baseTrades().length + " operaciones, sus notas y el calendario del Radar. " +
       "Puedo comparar meses, buscar patrones y citarte los tickets; haz clic en uno y se abre su ficha. " +
       "Con el botón <strong>Voz ON</strong> te leo las respuestas en voz alta.</p>" +
       '<div class="chips">' +
@@ -1445,7 +1493,7 @@
       { kind: "Filtro", label: "Solo ganadas", run: () => setResult("WIN") },
       { kind: "Filtro", label: "Solo perdidas", run: () => setResult("LOSS") },
       { kind: "Filtro", label: "Limpiar filtros", run: clearFilters },
-      { kind: "Acción", label: "Preguntar a Aura", run: () => { openChat(); setTimeout(() => $("#coInput").focus(), 280); } },
+      { kind: "Acción", label: "Preguntar a Centinela", run: () => { openChat(); setTimeout(() => $("#coInput").focus(), 280); } },
     ];
     const months = [...new Set(baseTrades().map((t) => t.date.slice(0, 7)))].sort().reverse();
     for (const m of months) {
