@@ -3,6 +3,9 @@
   "functions": {
     "api/agent.js": {
       "maxDuration": 60
+    },
+    "api/oanda.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

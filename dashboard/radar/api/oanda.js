@@ -107,6 +107,204 @@ function parseOhlc(candles, digits) {
   return out;
 }
 
+/* ====================================================================== */
+/* Respaldo Yahoo Finance (solo cuando OANDA falla: 401 / sin respuesta)  */
+/* ====================================================================== */
+const YAHOO_SYMBOLS = { GBP_USD: "GBPUSD=X", AUD_USD: "AUDUSD=X", XAU_USD: "GC=F" };
+const YAHOO_TFS = {
+  M1: { interval: "1m", range: "2d" },
+  M5: { interval: "5m", range: "5d" },
+  M15: { interval: "15m", range: "10d" },
+  M30: { interval: "30m", range: "15d" },
+  H1: { interval: "60m", range: "1mo" },
+  H4: { interval: "60m", range: "1mo", agg: 4 }
+};
+const YAHOO_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36";
+
+function yRound(v, digits) { return Number(Number(v).toFixed(digits)); }
+
+async function yahooRaw(symbol, cfg) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${cfg.interval}&range=${cfg.range}&includePrePost=false`;
+  const r = await fetch(url, { headers: { "User-Agent": YAHOO_UA, Accept: "application/json" } });
+  if (!r.ok) throw new Error("yahoo_http_" + r.status);
+  const j = await r.json();
+  const res = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!res || !res.timestamp || !res.indicators || !res.indicators.quote || !res.indicators.quote[0]) throw new Error("yahoo_sin_datos");
+  return res;
+}
+
+function yahooParsed(res, digits) {
+  const ts = res.timestamp || [];
+  const q = (res.indicators.quote && res.indicators.quote[0]) || {};
+  const out = [];
+  for (let i = 0; i < ts.length; i++) {
+    const o = q.open && q.open[i], h = q.high && q.high[i], l = q.low && q.low[i], c = q.close && q.close[i];
+    if ([o, h, l, c].some((v) => v === null || v === undefined || !Number.isFinite(Number(v)))) continue;
+    out.push({ time: Math.floor(ts[i]), open: yRound(o, digits), high: yRound(h, digits), low: yRound(l, digits), close: yRound(c, digits), volume: Number((q.volume && q.volume[i]) || 0) });
+  }
+  return out;
+}
+
+function aggregate4h(candles) {
+  const map = new Map();
+  for (const c of candles) {
+    const bucket = Math.floor(c.time / 14400) * 14400;
+    const b = map.get(bucket);
+    if (!b) map.set(bucket, { time: bucket, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 });
+    else {
+      b.high = Math.max(b.high, c.high);
+      b.low = Math.min(b.low, c.low);
+      b.close = c.close;
+      b.volume += c.volume || 0;
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => a.time - b.time);
+}
+
+async function goldSpot() {
+  try {
+    const r = await fetch("https://api.gold-api.com/price/XAU", { headers: { "User-Agent": YAHOO_UA } });
+    if (!r.ok) return 0;
+    const j = await r.json();
+    const p = Number(j && j.price);
+    return Number.isFinite(p) && p > 500 ? p : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
+async function yahooCandles(raw, tf, count) {
+  const sym = YAHOO_SYMBOLS[raw];
+  const inst = INSTRUMENTS[raw];
+  if (!sym || !inst) return null;
+  const cfg = YAHOO_TFS[tf] || YAHOO_TFS.M15;
+  const res = await yahooRaw(sym, cfg);
+  let parsed = yahooParsed(res, inst.digits);
+  if (cfg.agg === 4) parsed = aggregate4h(parsed);
+  let nota = "";
+  if (raw === "XAU_USD" && parsed.length) {
+    const spot = await goldSpot();
+    if (spot) {
+      const factor = spot / parsed[parsed.length - 1].close;
+      if (factor > 0.9 && factor < 1.1) {
+        parsed = parsed.map((c) => ({ time: c.time, open: yRound(c.open * factor, 2), high: yRound(c.high * factor, 2), low: yRound(c.low * factor, 2), close: yRound(c.close * factor, 2), volume: c.volume }));
+        nota = "Oro: velas COMEX (GC=F) ajustadas al precio spot";
+      } else {
+        nota = "Oro: velas COMEX (GC=F), referencia";
+      }
+    }
+  }
+  if (!parsed.length) return null;
+  const n = Math.min(500, Math.max(20, count || 300));
+  const out = parsed.slice(-n);
+  return { candles: out, nota, last: out[out.length - 1].close };
+}
+
+async function yahooPrice(raw) {
+  const inst = INSTRUMENTS[raw];
+  if (!inst) return null;
+  if (raw === "XAU_USD") {
+    const spot = await goldSpot();
+    if (spot) return { price: spot, time: Math.floor(Date.now() / 1000), nota: "Oro spot (gold-api)" };
+  }
+  const sym = YAHOO_SYMBOLS[raw];
+  if (!sym) return null;
+  const res = await yahooRaw(sym, { interval: "1m", range: "1d" });
+  const meta = res.meta || {};
+  let pr = Number(meta.regularMarketPrice);
+  if (!Number.isFinite(pr) || pr <= 0) {
+    const parsed = yahooParsed(res, inst.digits);
+    if (parsed.length) pr = parsed[parsed.length - 1].close;
+  }
+  if (!Number.isFinite(pr) || pr <= 0) return null;
+  const t = meta.regularMarketTime ? Math.floor(Number(meta.regularMarketTime)) : Math.floor(Date.now() / 1000);
+  return { price: pr, time: t, nota: "Yahoo Finance (spot FX)" };
+}
+
+function trendFromParsed(candles) {
+  if (!candles || !candles.length) return { trend: "NEUTRAL ⚪", is_bull: true, ema: 0, high: 0, low: 0 };
+  const closes = candles.map((c) => c.close);
+  const highs = candles.map((c) => c.high);
+  const lows = candles.map((c) => c.low);
+  const period = Math.min(20, closes.length);
+  const k = 2.0 / (period + 1);
+  let ema = closes[0];
+  for (let i = 1; i < closes.length; i++) ema = closes[i] * k + ema * (1 - k);
+  const last = closes[closes.length - 1];
+  const isBull = last >= ema;
+  return { trend: isBull ? "ALCISTA 🟢" : "BAJISTA 🔴", is_bull: isBull, ema: Number(ema.toFixed(5)), high: Math.max(...highs), low: Math.min(...lows), last_close: last };
+}
+
+async function yahooFlow(raw) {
+  const inst = INSTRUMENTS[raw];
+  if (!inst) return null;
+  const [quote, rH4, rH1, rM30, rM15, rM5] = await Promise.all([
+    yahooPrice(raw),
+    yahooCandles(raw, "H4", 95),
+    yahooCandles(raw, "H1", 95),
+    yahooCandles(raw, "M30", 95),
+    yahooCandles(raw, "M15", 95),
+    yahooCandles(raw, "M5", 95)
+  ]);
+  if (!quote || !rM15 || !rM15.candles.length) return null;
+  const tH4 = trendFromParsed(rH4 && rH4.candles);
+  const tH1 = trendFromParsed(rH1 && rH1.candles);
+  const tM30 = trendFromParsed(rM30 && rM30.candles);
+  const tM15 = trendFromParsed(rM15 && rM15.candles);
+  const tM5 = trendFromParsed(rM5 && rM5.candles);
+  const price = yRound(quote.price, inst.digits);
+  const spreadPips = raw === "XAU_USD" ? 25 : (raw === "AUD_USD" ? 1.0 : 0.8);
+  const half = (spreadPips / inst.pipMult) / 2;
+  const bid = yRound(price - half, inst.digits);
+  const ask = yRound(price + half, inst.digits);
+  const h1High = tH1.high || price;
+  const h1Low = tH1.low || price;
+  const h1Mid = h1High !== h1Low ? (h1High + h1Low) / 2 : price;
+  const isDiscount = price < h1Mid;
+  const zone = isDiscount ? "DESCUENTO 🟢 (Busca Compras)" : "PREMIUM 🔴 (Busca Ventas)";
+  let sBuy = 50, sSell = 50;
+  [tH4, tH1, tM30, tM15, tM5].forEach((t) => { if (t.is_bull) sBuy += 8; else sSell += 8; });
+  if (isDiscount) sBuy += 15; else sSell += 15;
+  const probBuy = Math.round((sBuy / (sBuy + sSell)) * 100);
+  const probSell = 100 - probBuy;
+  const bias = probBuy >= 53 ? "BULLISH" : (probSell >= 53 ? "BEARISH" : "NEUTRAL");
+  const biasDesc = bias === "BULLISH" ? "SESGO INSTITUCIONAL COMPRA" : (bias === "BEARISH" ? "SESGO INSTITUCIONAL VENTA" : "MERCADO EN RANGO / NEUTRAL");
+  const cbt = {
+    H4: (rH4 && rH4.candles) || [],
+    H1: (rH1 && rH1.candles) || [],
+    M30: (rM30 && rM30.candles) || [],
+    M15: rM15.candles,
+    M5: (rM5 && rM5.candles) || []
+  };
+  const asset = {
+    symbol: inst.key,
+    raw_symbol: inst.raw,
+    name: inst.name,
+    display: inst.display,
+    icon: inst.icon,
+    price, bid, ask,
+    spread_pips: spreadPips,
+    bias, bias_desc: biasDesc, prob_buy: probBuy, prob_sell: probSell,
+    retail_sentiment: {
+      long_pct: 50, short_pct: 50, longs_in_loss: 0, shorts_in_loss: 0,
+      summary: "Sentimiento minorista OANDA no disponible (token vencido/revocado)."
+    },
+    order_book: {
+      order_long_pct: 50, order_short_pct: 50, top_bsl: [], top_ssl: [],
+      bsl_target: yRound(h1High, inst.digits), ssl_target: yRound(h1Low, inst.digits),
+      nota: "Order book OANDA no disponible"
+    },
+    technical_smc: {
+      trend_h4: tH4.trend, trend_h1: tH1.trend, trend_m30: tM30.trend, trend_m15: tM15.trend, trend_m5: tM5.trend,
+      zone,
+      h1_high: yRound(h1High, inst.digits), h1_low: yRound(h1Low, inst.digits), h1_equilibrium: yRound(h1Mid, inst.digits),
+      candles_m15: cbt.M15, candles_by_tf: cbt
+    },
+    data_source: "yahoo_fallback"
+  };
+  return { asset, quote };
+}
+
 const crypto = require("crypto");
 
 const EXPECTED_AUTH_TOKEN = process.env.RADAR_AUTH_TOKEN ||
@@ -167,7 +365,26 @@ module.exports = async function handler(req, res) {
         { headers }
       );
       if (!pr.ok) {
-        return res.status(pr.status).json({ success: false, error: "Upstream pricing failed" });
+        try {
+          const yp = await yahooPrice(inst.raw);
+          if (yp) {
+            const half = (inst.raw === "XAU_USD" ? 25 : 0.8) / inst.pipMult / 2;
+            return res.status(200).json({
+              success: true,
+              symbol: inst.key,
+              bid: yRound(yp.price - half, inst.digits),
+              ask: yRound(yp.price + half, inst.digits),
+              mid: yRound(yp.price, inst.digits),
+              time: yp.time,
+              tradeable: true,
+              source: "yahoo",
+              fallback: true,
+              oanda_status: pr.status,
+              nota: yp.nota
+            });
+          }
+        } catch (_) {}
+        return res.status(pr.status).json({ success: false, error: "Upstream pricing failed", source: "oanda" });
       }
       const pj = await pr.json();
       const p = (pj.prices && pj.prices[0]) || null;
@@ -202,7 +419,23 @@ module.exports = async function handler(req, res) {
       }
       const r = await fetch(url, { headers });
       if (!r.ok) {
-        return res.status(r.status).json({ error: "Upstream candle fetch failed" });
+        try {
+          const y = await yahooCandles(inst.raw, tf, count);
+          if (y && y.candles && y.candles.length >= 5) {
+            return res.status(200).json({
+              success: true,
+              symbol: inst.key,
+              tf,
+              candles: y.candles,
+              has_more: !rawTo && y.candles.length >= 15,
+              source: "yahoo",
+              fallback: true,
+              oanda_status: r.status,
+              nota: y.nota
+            });
+          }
+        } catch (_) {}
+        return res.status(r.status).json({ error: "Upstream candle fetch failed", source: "oanda" });
       }
       const j = await r.json();
       let parsed = parseOhlc(j.candles, inst.digits);
@@ -230,13 +463,31 @@ module.exports = async function handler(req, res) {
       fetch(`${baseUrl}/instruments/${inst.raw}/candles?count=${FLOW_CANDLE_COUNT}&granularity=M5`, { headers })
     ]);
 
-    // Si OANDA rechaza el token (401), devolver 401 claro en vez de datos vacios.
-    if ([prRes, pbRes, obRes, h4Res, h1Res, m30Res, m15Res, m5Res].some((r) => r && r.status === 401)) {
-      return res.status(401).json({
-        success: false,
-        error: "OANDA rechazo las credenciales (token vencido o revocado).",
-        code: "OANDA_UNAUTHORIZED"
-      });
+    // Si OANDA falla (401 / sin respuesta), intentar respaldo Yahoo Finance.
+    const oandaCoreFail = [prRes, h4Res, h1Res, m30Res, m15Res, m5Res].some((r) => !r || !r.ok);
+    if (oandaCoreFail) {
+      try {
+        const yf = await yahooFlow(inst.raw);
+        if (yf && yf.asset) {
+          return res.status(200).json({
+            success: true,
+            synced_at: new Date().toISOString(),
+            asset: yf.asset,
+            source: "yahoo",
+            fallback: true,
+            oanda_status: prRes ? prRes.status : 0,
+            warning: "OANDA sin autorizacion (token vencido o revocado): order book y sentimiento no disponibles. Precio y velas desde Yahoo Finance (alternativa en vivo)."
+          });
+        }
+      } catch (_) {}
+      if ([prRes, pbRes, obRes, h4Res, h1Res, m30Res, m15Res, m5Res].some((r) => r && r.status === 401)) {
+        return res.status(401).json({
+          success: false,
+          error: "OANDA rechazo las credenciales (token vencido o revocado).",
+          code: "OANDA_UNAUTHORIZED"
+        });
+      }
+      return res.status(502).json({ success: false, error: "OANDA no respondio y el respaldo Yahoo no estuvo disponible." });
     }
 
     const prJson = prRes.ok ? await prRes.json() : {};

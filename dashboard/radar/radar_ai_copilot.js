@@ -69,7 +69,7 @@
       headers: getAuthHeaders()
     });
     if (r.ok && r.data && r.data.success) {
-      window.__MARO_LAST_OANDA_ERR = 0;
+      window.__MARO_LAST_OANDA_ERR = r.data.fallback ? (r.data.oanda_status || 401) : 0;
       if (!_oandaProxyBase) {
         _oandaProxyBase = r.url.split("?")[0];
       }
@@ -2947,12 +2947,18 @@
       const reqCount = (silentUpdate && chartCandles.length > 120) ? 120 : 300;
       const data = await fetchOandaProxy(`action=candles&instrument=${encodeURIComponent(inst.raw)}&tf=${encodeURIComponent(tf)}&count=${reqCount}`);
       if (data && Array.isArray(data.candles) && data.candles.length > 10 && currentAssetKey === requestedKey && currentTf === tf) {
+        const src = (data.source === "yahoo" || data.fallback) ? "yahoo" : "oanda";
+        window.__MARO_LAST_CANDLES_SOURCE = src;
         if (silentUpdate && chartCandles.length > 0) {
           const prevRange = tvChart ? tvChart.timeScale().getVisibleLogicalRange() : null;
           const merged = mergeCandlesLists(chartCandles, data.candles);
           renderCandlesIntoChart(merged, tf, true, prevRange);
         } else {
           renderCandlesIntoChart(data.candles, tf, silentUpdate);
+        }
+        if (src === "yahoo" && statusEl) {
+          statusEl.textContent = `⚠ Velas en vivo: Yahoo Finance (alternativa; OANDA sin autorización) · ${inst.shortTitle} ${tf}`;
+          statusEl.style.color = "#ffca28";
         }
         return;
       }
@@ -3130,12 +3136,15 @@
 
   function mostrarAvisoOanda() {
     const err = window.__MARO_LAST_OANDA_ERR || 0;
+    const csrc = window.__MARO_LAST_CANDLES_SOURCE || "";
     const lb = document.getElementById('liveBadge');
     if (lb) {
       if (err) {
         lb.classList.remove('live');
         lb.style.borderColor = 'rgba(255,202,40,.6)';
-        lb.innerHTML = '<span class="pulse-dot" style="background:#ffca28"></span> OANDA sin conexión';
+        lb.innerHTML = csrc === "yahoo"
+          ? '<span class="pulse-dot" style="background:#ffca28"></span> Velas Yahoo · OANDA caído'
+          : '<span class="pulse-dot" style="background:#ffca28"></span> OANDA sin conexión';
       } else {
         lb.classList.add('live');
         lb.style.borderColor = '';
@@ -3150,7 +3159,9 @@
     const motivo = (err === 401 || err === 403)
       ? "OANDA rechazó las credenciales (token vencido o revocado)"
       : (err === 503 ? "OANDA no está configurado en el servidor" : "sin conexión con OANDA");
-    const msg = "⚠ Datos de mercado: " + motivo + ". Se muestra la última caché disponible; el gráfico en vivo no puede actualizarse.";
+    const msg = csrc === "yahoo"
+      ? "⚠ OANDA sin autorización (token vencido o revocado): order book y sentimiento no disponibles. Precio y velas del gráfico: Yahoo Finance (alternativa en vivo; oro = COMEX ajustado a spot)."
+      : "⚠ Datos de mercado: " + motivo + ". Se muestra la última caché disponible; el gráfico en vivo no puede actualizarse.";
     if (!el) {
       el = document.createElement("div");
       el.id = "maroOandaAlert";
