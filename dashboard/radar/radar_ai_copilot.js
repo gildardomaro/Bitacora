@@ -2862,8 +2862,13 @@
     }
     const statusEl = document.getElementById("cpChartStatus");
     if (statusEl) {
-      statusEl.textContent = `(${inst.shortTitle} ${tf} • ${cleanCandles.length} velas • ${smcAnalysis.orderBlocks.length} OB + BSL/SSL)`;
-      statusEl.style.color = "";
+      if (window.__MARO_LAST_CANDLES_SOURCE === "yahoo") {
+        statusEl.textContent = `⚠ Velas en vivo: Yahoo Finance (alternativa; OANDA sin autorización) · ${inst.shortTitle} ${tf}`;
+        statusEl.style.color = "#ffca28";
+      } else {
+        statusEl.textContent = `(${inst.shortTitle} ${tf} • ${cleanCandles.length} velas • ${smcAnalysis.orderBlocks.length} OB + BSL/SSL)`;
+        statusEl.style.color = "";
+      }
     }
     requestAnimationFrame(drawSmcOverlay);
     setTimeout(() => requestAnimationFrame(drawSmcOverlay), 120);
