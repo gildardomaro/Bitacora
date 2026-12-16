@@ -26,6 +26,28 @@ function Log([string]$m) {
 }
 
 $ctrlPath = Join-Path $bot "bot_control.json"
+
+function Sync-News {
+  # Mantiene el CSV de noticias de MARO al dia en Common\Files y en el terminal -02.
+  # (Python no puede escribir en Common\Files por permisos; PowerShell si.)
+  try {
+    $src = Join-Path $bot "maro_news_filter.csv"
+    if (-not (Test-Path $src)) { return }
+    $srct = (Get-Item $src).LastWriteTime
+    $targets = @(
+      (Join-Path $env:APPDATA "MetaQuotes\Terminal\Common\Files\maro_news_filter.csv"),
+      (Join-Path $env:APPDATA "Pepperstone-02\MQL5\Files\maro_news_filter.csv")
+    )
+    foreach ($dst in $targets) {
+      $need = $true
+      if (Test-Path $dst) { if ((Get-Item $dst).LastWriteTime -ge $srct) { $need = $false } }
+      if ($need) {
+        try { Copy-Item $src $dst -Force -ErrorAction Stop; Log ("noticias: CSV actualizado en {0}" -f $dst) } catch { Log ("noticias: no se pudo copiar a {0}: {1}" -f $dst, $_.Exception.Message) }
+      }
+    }
+  } catch { Log ("Sync-News: {0}" -f $_.Exception.Message) }
+}
+
 function Ensure-Bots {
   # Restaura automaticamente los bots que deben estar cargados (p.ej. tras un reinicio de Windows).
   try {
@@ -85,7 +107,7 @@ $age = 99999
 if (Test-Path $bridge) {
   $age = ($now - (Get-Item $bridge).LastWriteTime).TotalSeconds
 }
-if ($age -le $STALE) { Ensure-Bots; exit 0 }   # todo bien
+if ($age -le $STALE) { Sync-News; Ensure-Bots; exit 0 }   # todo bien
 
 $lastEpoch = 0
 if (Test-Path $last) {
