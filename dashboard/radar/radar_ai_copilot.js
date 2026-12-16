@@ -3130,6 +3130,18 @@
 
   function mostrarAvisoOanda() {
     const err = window.__MARO_LAST_OANDA_ERR || 0;
+    const lb = document.getElementById('liveBadge');
+    if (lb) {
+      if (err) {
+        lb.classList.remove('live');
+        lb.style.borderColor = 'rgba(255,202,40,.6)';
+        lb.innerHTML = '<span class="pulse-dot" style="background:#ffca28"></span> OANDA sin conexión';
+      } else {
+        lb.classList.add('live');
+        lb.style.borderColor = '';
+        lb.innerHTML = '<span class="pulse-dot"></span> Flujo en Vivo';
+      }
+    }
     let el = document.getElementById("maroOandaAlert");
     if (!err) {
       if (el) el.remove();

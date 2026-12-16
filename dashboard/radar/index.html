@@ -354,22 +354,11 @@
       function renderUI() {
         if (!radarData || !radarData.assets) return;
 
-        // Actualizar franja de resumen
-        const gbp = radarData.assets.find(a => a.symbol.includes('GBP'));
-        const xau = radarData.assets.find(a => a.symbol.includes('XAU'));
-        const aud = radarData.assets.find(a => a.symbol.includes('AUD'));
-
-        if (gbp) {
-          b.className = 'badge ' + (gbp.bias === 'BULLISH' ? 'win' : (gbp.bias === 'BEARISH' ? 'loss' : ''));
-        }
-        if (xau) {
-          b.className = 'badge ' + (xau.bias === 'BULLISH' ? 'win' : (xau.bias === 'BEARISH' ? 'loss' : ''));
-        }
-        if (aud) {
-          b.className = 'badge ' + (aud.bias === 'BULLISH' ? 'win' : (aud.bias === 'BEARISH' ? 'loss' : ''));
-        }
-
-        if (radarData.calendar) {
+        // Actualizar badge de sincronizacion del encabezado
+        const syncEl = document.getElementById('radarSyncTime');
+        if (syncEl) {
+          const ls = radarData.last_sync || (radarData.timestamp ? String(radarData.timestamp).slice(0, 16).replace('T', ' ') : '');
+          syncEl.textContent = '⏱️ Sinc: ' + (ls || 'En Vivo');
         }
 
         renderCards();
