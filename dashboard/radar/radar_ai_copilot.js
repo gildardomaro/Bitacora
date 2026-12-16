@@ -1097,6 +1097,9 @@
       const inicioVela = Math.floor(ahora / seg) * seg;
       const ultima = chartCandles[chartCandles.length - 1];
 
+      const pill = document.getElementById("cpPricePill");
+      if (pill) pill.textContent = inst.shortTitle + ": " + precio.toFixed(inst.digits);
+
       if (ultima && ultima.time === inicioVela) {
         const vela = {
           time: ultima.time,
@@ -1107,12 +1110,17 @@
         };
         chartCandles[chartCandles.length - 1] = vela;
         try { candleSeries.update(vela); } catch (_) {}
-        const pill = document.getElementById("cpPricePill");
-        if (pill) pill.textContent = inst.shortTitle + ": " + precio.toFixed(inst.digits);
       } else if (ultima && inicioVela > ultima.time) {
-        // Cambió la vela: se piden las velas (el refresco normal la agrega)
-        clearTimeout(_cpfNuevaVela);
-        _cpfNuevaVela = setTimeout(() => loadChartCandles(currentTf, true), 500);
+        // Cambio de vela: crearla de inmediato con el precio actual (el refresco de 15 s la completa)
+        const vela = {
+          time: inicioVela,
+          open: ultima.close,
+          high: Math.max(ultima.close, precio),
+          low: Math.min(ultima.close, precio),
+          close: precio
+        };
+        chartCandles.push(vela);
+        try { candleSeries.update(vela); } catch (_) {}
       }
     } catch (_) {
       /* silencioso: el refresco de 15 s mantiene el gráfico al día */

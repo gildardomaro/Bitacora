@@ -194,6 +194,19 @@ async function yahooCandles(raw, tf, count) {
       }
     }
   }
+  if (raw === "XAU_USD" && parsed.length) {
+    // GC=F (futuros) llega con ~10 min de retraso: agregar la vela en curso con el spot actual.
+    const spotNow = await goldSpot();
+    if (spotNow) {
+      const secs = { M1: 60, M5: 300, M15: 900, M30: 1800, H1: 3600, H4: 14400 };
+      const sec = secs[tf] || 900;
+      const bucket = Math.floor(Date.now() / 1000 / sec) * sec;
+      const lastC = parsed[parsed.length - 1];
+      if (lastC && lastC.time < bucket) {
+        parsed.push({ time: bucket, open: lastC.close, high: Math.max(lastC.close, spotNow), low: Math.min(lastC.close, spotNow), close: spotNow, volume: 0 });
+      }
+    }
+  }
   if (!parsed.length) return null;
   const n = Math.min(500, Math.max(20, count || 300));
   const out = parsed.slice(-n);
