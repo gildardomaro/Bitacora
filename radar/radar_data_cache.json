@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-18T21:57:41.198028Z",
-  "last_sync": "2026-12-18 14:57:41",
+  "timestamp": "2026-12-18T22:12:48.846467Z",
+  "last_sync": "2026-12-18 15:12:48",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -8,10 +8,10 @@
       "name": "GBP/USD (Libra / Dólar)",
       "display": "GBP/USD",
       "icon": "💷",
-      "price": 1.27721,
-      "bid": 1.27687,
-      "ask": 1.27755,
-      "spread_pips": 6.8,
+      "price": 1.27718,
+      "bid": 1.27688,
+      "ask": 1.27748,
+      "spread_pips": 6.0,
       "bias": "BEARISH",
       "bias_desc": "SESGO INSTITUCIONAL VENTA",
       "prob_buy": 44,
@@ -24,25 +24,25 @@
         "summary": "Minoristas 59.1% Comprados vs 40.9% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
       },
       "order_book": {
-        "order_long_pct": 47.6,
-        "order_short_pct": 52.4,
+        "order_long_pct": 47.5,
+        "order_short_pct": 52.5,
         "top_bsl": [
           {
             "price": 1.282,
-            "density_pct": 0.35,
-            "dist_pips": 47.9,
+            "density_pct": 0.33,
+            "dist_pips": 48.2,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 1.2825,
             "density_pct": 0.3,
-            "dist_pips": 52.9,
+            "dist_pips": 53.2,
             "label": "Buy Stops / BSL"
           },
           {
-            "price": 1.281,
+            "price": 1.2865,
             "density_pct": 0.22,
-            "dist_pips": 37.9,
+            "dist_pips": 93.2,
             "label": "Buy Stops / BSL"
           }
         ],
@@ -50,19 +50,19 @@
           {
             "price": 1.2705,
             "density_pct": 0.23,
-            "dist_pips": 67.1,
+            "dist_pips": 66.8,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 1.254,
             "density_pct": 0.19,
-            "dist_pips": 232.1,
+            "dist_pips": 231.8,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 1.269,
             "density_pct": 0.14,
-            "dist_pips": 82.1,
+            "dist_pips": 81.8,
             "label": "Sell Stops / SSL"
           }
         ],
@@ -741,9 +741,9 @@
           {
             "time": 1797630300,
             "open": 1.27694,
-            "high": 1.27728,
+            "high": 1.27736,
             "low": 1.27686,
-            "close": 1.2772
+            "close": 1.27718
           }
         ],
         "candles_by_tf": {
@@ -1411,7 +1411,7 @@
               "open": 1.27806,
               "high": 1.2788,
               "low": 1.27635,
-              "close": 1.27722
+              "close": 1.27718
             }
           ],
           "H1": [
@@ -2078,7 +2078,7 @@
               "open": 1.27638,
               "high": 1.2776,
               "low": 1.27638,
-              "close": 1.2772
+              "close": 1.27718
             }
           ],
           "M30": [
@@ -2743,9 +2743,9 @@
             {
               "time": 1797629400,
               "open": 1.27695,
-              "high": 1.27728,
+              "high": 1.27736,
               "low": 1.27676,
-              "close": 1.2772
+              "close": 1.27718
             }
           ],
           "M15": [
@@ -3410,9 +3410,9 @@
             {
               "time": 1797630300,
               "open": 1.27694,
-              "high": 1.27728,
+              "high": 1.27736,
               "low": 1.27686,
-              "close": 1.2772
+              "close": 1.27718
             }
           ],
           "M5": [
@@ -4077,26 +4077,12 @@
             {
               "time": 1797630900,
               "open": 1.27704,
-              "high": 1.27728,
+              "high": 1.27736,
               "low": 1.27702,
-              "close": 1.27722
+              "close": 1.27718
             }
           ],
           "M1": [
-            {
-              "time": 1797625380,
-              "open": 1.27838,
-              "high": 1.27838,
-              "low": 1.27834,
-              "close": 1.27835
-            },
-            {
-              "time": 1797625440,
-              "open": 1.27836,
-              "high": 1.27838,
-              "low": 1.27833,
-              "close": 1.27837
-            },
             {
               "time": 1797625500,
               "open": 1.2784,
@@ -4744,9 +4730,23 @@
             {
               "time": 1797631020,
               "open": 1.2771,
-              "high": 1.27728,
+              "high": 1.27736,
               "low": 1.2771,
+              "close": 1.27728
+            },
+            {
+              "time": 1797631080,
+              "open": 1.27726,
+              "high": 1.27734,
+              "low": 1.27704,
               "close": 1.27722
+            },
+            {
+              "time": 1797631140,
+              "open": 1.2772,
+              "high": 1.27724,
+              "low": 1.27716,
+              "close": 1.27718
             }
           ]
         }
@@ -4758,61 +4758,61 @@
       "name": "XAU/USD (Oro / Dólar)",
       "display": "XAU/USD (Oro)",
       "icon": "🥇",
-      "price": 3657.34,
-      "bid": 3654.69,
-      "ask": 3659.98,
-      "spread_pips": 529.0,
+      "price": 3657.89,
+      "bid": 3655.52,
+      "ask": 3660.27,
+      "spread_pips": 475.0,
       "bias": "NEUTRAL",
       "bias_desc": "MERCADO EN RANGO / NEUTRAL",
       "prob_buy": 50,
       "prob_sell": 50,
       "retail_sentiment": {
-        "long_pct": 62.0,
-        "short_pct": 38.0,
-        "longs_in_loss": 31.9,
-        "shorts_in_loss": 16.3,
-        "summary": "Minoristas 62.0% Comprados vs 38.0% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
+        "long_pct": 62.2,
+        "short_pct": 37.8,
+        "longs_in_loss": 32.0,
+        "shorts_in_loss": 16.1,
+        "summary": "Minoristas 62.2% Comprados vs 37.8% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
       },
       "order_book": {
-        "order_long_pct": 64.4,
-        "order_short_pct": 35.6,
+        "order_long_pct": 63.8,
+        "order_short_pct": 36.2,
         "top_bsl": [
           {
             "price": 3662.5,
-            "density_pct": 0.33,
-            "dist_pips": 516.0,
+            "density_pct": 0.34,
+            "dist_pips": 461.0,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 3716.0,
-            "density_pct": 0.33,
-            "dist_pips": 5866.0,
+            "density_pct": 0.34,
+            "dist_pips": 5811.0,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 3664.0,
-            "density_pct": 0.31,
-            "dist_pips": 666.0,
+            "density_pct": 0.32,
+            "dist_pips": 611.0,
             "label": "Buy Stops / BSL"
           }
         ],
         "top_ssl": [
           {
             "price": 3616.5,
-            "density_pct": 0.33,
-            "dist_pips": 4084.0,
+            "density_pct": 0.34,
+            "dist_pips": 4139.0,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 3630.5,
-            "density_pct": 0.33,
-            "dist_pips": 2684.0,
+            "density_pct": 0.34,
+            "dist_pips": 2739.0,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 3615.5,
-            "density_pct": 0.31,
-            "dist_pips": 4184.0,
+            "density_pct": 0.32,
+            "dist_pips": 4239.0,
             "label": "Sell Stops / SSL"
           }
         ],
@@ -5493,7 +5493,7 @@
             "open": 3655.62,
             "high": 3659.71,
             "low": 3655.45,
-            "close": 3657.3
+            "close": 3657.89
           }
         ],
         "candles_by_tf": {
@@ -6161,7 +6161,7 @@
               "open": 3655.47,
               "high": 3663.62,
               "low": 3646.88,
-              "close": 3657.38
+              "close": 3657.89
             }
           ],
           "H1": [
@@ -6828,7 +6828,7 @@
               "open": 3647.45,
               "high": 3659.71,
               "low": 3647.45,
-              "close": 3657.38
+              "close": 3657.89
             }
           ],
           "M30": [
@@ -7495,7 +7495,7 @@
               "open": 3652.14,
               "high": 3659.71,
               "low": 3651.86,
-              "close": 3657.3
+              "close": 3657.89
             }
           ],
           "M15": [
@@ -8162,7 +8162,7 @@
               "open": 3655.62,
               "high": 3659.71,
               "low": 3655.45,
-              "close": 3657.3
+              "close": 3657.89
             }
           ],
           "M5": [
@@ -8828,25 +8828,11 @@
               "time": 1797630900,
               "open": 3657.95,
               "high": 3659.71,
-              "low": 3657.07,
-              "close": 3657.27
+              "low": 3656.55,
+              "close": 3657.89
             }
           ],
           "M1": [
-            {
-              "time": 1797625380,
-              "open": 3654.64,
-              "high": 3655.2,
-              "low": 3654.05,
-              "close": 3654.17
-            },
-            {
-              "time": 1797625440,
-              "open": 3654.22,
-              "high": 3654.41,
-              "low": 3653.2,
-              "close": 3653.64
-            },
             {
               "time": 1797625500,
               "open": 3653.6,
@@ -9495,8 +9481,22 @@
               "time": 1797631020,
               "open": 3657.88,
               "high": 3658.34,
-              "low": 3657.07,
-              "close": 3657.22
+              "low": 3656.55,
+              "close": 3656.84
+            },
+            {
+              "time": 1797631080,
+              "open": 3656.89,
+              "high": 3657.68,
+              "low": 3656.86,
+              "close": 3657.45
+            },
+            {
+              "time": 1797631140,
+              "open": 3657.59,
+              "high": 3657.96,
+              "low": 3657.33,
+              "close": 3657.89
             }
           ]
         }
@@ -9508,10 +9508,10 @@
       "name": "AUD/USD (Dólar Australiano)",
       "display": "AUD/USD",
       "icon": "🦘",
-      "price": 0.64608,
+      "price": 0.6461,
       "bid": 0.64595,
-      "ask": 0.64621,
-      "spread_pips": 2.6,
+      "ask": 0.64624,
+      "spread_pips": 2.9,
       "bias": "BEARISH",
       "bias_desc": "SESGO INSTITUCIONAL VENTA",
       "prob_buy": 37,
@@ -9524,25 +9524,25 @@
         "summary": "Minoristas 64.0% Comprados vs 36.0% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
       },
       "order_book": {
-        "order_long_pct": 44.3,
-        "order_short_pct": 55.7,
+        "order_long_pct": 44.2,
+        "order_short_pct": 55.8,
         "top_bsl": [
           {
             "price": 0.654,
             "density_pct": 0.36,
-            "dist_pips": 79.2,
+            "dist_pips": 79.0,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 0.6585,
             "density_pct": 0.35,
-            "dist_pips": 124.2,
+            "dist_pips": 124.0,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 0.648,
-            "density_pct": 0.32,
-            "dist_pips": 19.2,
+            "density_pct": 0.31,
+            "dist_pips": 19.0,
             "label": "Buy Stops / BSL"
           }
         ],
@@ -9550,19 +9550,19 @@
           {
             "price": 0.645,
             "density_pct": 0.23,
-            "dist_pips": 10.8,
+            "dist_pips": 11.0,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 0.6455,
-            "density_pct": 0.2,
-            "dist_pips": 5.8,
+            "density_pct": 0.21,
+            "dist_pips": 6.0,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 0.637,
-            "density_pct": 0.18,
-            "dist_pips": 90.8,
+            "density_pct": 0.17,
+            "dist_pips": 91.0,
             "label": "Sell Stops / SSL"
           }
         ],
@@ -10911,7 +10911,7 @@
               "open": 0.64716,
               "high": 0.6474,
               "low": 0.64594,
-              "close": 0.64608
+              "close": 0.6461
             }
           ],
           "H1": [
@@ -11578,7 +11578,7 @@
               "open": 0.646,
               "high": 0.64636,
               "low": 0.646,
-              "close": 0.64608
+              "close": 0.6461
             }
           ],
           "M30": [
@@ -12245,7 +12245,7 @@
               "open": 0.64622,
               "high": 0.64626,
               "low": 0.64606,
-              "close": 0.64608
+              "close": 0.6461
             }
           ],
           "M15": [
@@ -13579,17 +13579,10 @@
               "open": 0.64618,
               "high": 0.64618,
               "low": 0.64606,
-              "close": 0.64609
+              "close": 0.6461
             }
           ],
           "M1": [
-            {
-              "time": 1797624900,
-              "open": 0.64722,
-              "high": 0.64723,
-              "low": 0.64721,
-              "close": 0.64722
-            },
             {
               "time": 1797624960,
               "open": 0.64722,
@@ -14246,7 +14239,14 @@
               "open": 0.64606,
               "high": 0.64612,
               "low": 0.64606,
-              "close": 0.64609
+              "close": 0.6461
+            },
+            {
+              "time": 1797631080,
+              "open": 0.6461,
+              "high": 0.6461,
+              "low": 0.64608,
+              "close": 0.6461
             }
           ]
         }
