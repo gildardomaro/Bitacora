@@ -515,6 +515,10 @@ def run_once():
 
         ensure_git_repo()
         sync_mt5_data()
+        try:
+            sincronizar_noticias()
+        except Exception as ex_news:
+            log(f"Aviso sincronizando noticias al Radar: {ex_news}")
         add_timestamp_to_static_data()
         git_push()
         log("CICLO COMPLETADO EXITOSAMENTE")
