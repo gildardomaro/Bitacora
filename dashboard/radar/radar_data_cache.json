@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-19T07:27:38.686004Z",
-  "last_sync": "2026-12-19 00:27:38",
+  "timestamp": "2026-12-19T07:42:38.398706Z",
+  "last_sync": "2026-12-19 00:42:38",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -9561,7 +9561,7 @@
           },
           {
             "price": 0.637,
-            "density_pct": 0.17,
+            "density_pct": 0.18,
             "dist_pips": 91.0,
             "label": "Sell Stops / SSL"
           }
