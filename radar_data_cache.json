@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-20T17:57:38.315689Z",
-  "last_sync": "2026-12-20 10:57:38",
+  "timestamp": "2026-12-20T18:12:38.448760Z",
+  "last_sync": "2026-12-20 11:12:38",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -9540,9 +9540,9 @@
             "label": "Buy Stops / BSL"
           },
           {
-            "price": 0.648,
+            "price": 0.6605,
             "density_pct": 0.32,
-            "dist_pips": 19.0,
+            "dist_pips": 144.0,
             "label": "Buy Stops / BSL"
           }
         ],
