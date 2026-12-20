@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-20T05:27:39.961691Z",
-  "last_sync": "2026-12-19 22:27:39",
+  "timestamp": "2026-12-20T05:42:38.169462Z",
+  "last_sync": "2026-12-19 22:42:38",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -14255,272 +14255,272 @@
   ],
   "calendar": [
     {
-      "title": "Final Core CPI y/y",
-      "currency": "EUR",
+      "title": "Private Sector Credit m/m",
+      "currency": "AUD",
       "impact": "Low",
-      "datetime_raw": "2026-12-17T05:00:00-05:00",
-      "forecast": "2.4%",
-      "previous": "2.4%"
+      "datetime_raw": "2026-12-20T19:30:00-05:00",
+      "forecast": "0.4%",
+      "previous": "0.4%"
     },
     {
-      "title": "Final CPI y/y",
+      "title": "German Buba Monthly Report",
       "currency": "EUR",
       "impact": "Low",
-      "datetime_raw": "2026-12-17T05:00:00-05:00",
-      "forecast": "3.7%",
-      "previous": "3.7%"
+      "datetime_raw": "2026-12-21T06:00:00-05:00",
+      "forecast": "-",
+      "previous": "-"
     },
     {
-      "title": "EU Economic Summit",
+      "title": "CBI Realized Sales",
+      "currency": "GBP",
+      "impact": "Low",
+      "datetime_raw": "2026-12-21T06:00:00-05:00",
+      "forecast": "8",
+      "previous": "9"
+    },
+    {
+      "title": "Consumer Confidence",
       "currency": "EUR",
+      "impact": "Low",
+      "datetime_raw": "2026-12-21T10:00:00-05:00",
+      "forecast": "-17",
+      "previous": "-17"
+    },
+    {
+      "title": "Monetary Policy Meeting Minutes",
+      "currency": "AUD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-21T19:30:00-05:00",
+      "forecast": "-",
+      "previous": "-"
+    },
+    {
+      "title": "Current Account",
+      "currency": "GBP",
+      "impact": "Low",
+      "datetime_raw": "2026-12-22T02:00:00-05:00",
+      "forecast": "-20.1B",
+      "previous": "-19.9B"
+    },
+    {
+      "title": "Final GDP q/q",
+      "currency": "GBP",
+      "impact": "Low",
+      "datetime_raw": "2026-12-22T02:00:00-05:00",
+      "forecast": "0.7%",
+      "previous": "0.7%"
+    },
+    {
+      "title": "Public Sector Net Borrowing",
+      "currency": "GBP",
+      "impact": "Low",
+      "datetime_raw": "2026-12-22T02:00:00-05:00",
+      "forecast": "10.9B",
+      "previous": "17.0B"
+    },
+    {
+      "title": "Revised Business Investment q/q",
+      "currency": "GBP",
+      "impact": "Low",
+      "datetime_raw": "2026-12-22T02:00:00-05:00",
+      "forecast": "0.4%",
+      "previous": "0.4%"
+    },
+    {
+      "title": "ADP Weekly Employment Change",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-22T08:15:00-05:00",
+      "forecast": "-",
+      "previous": "1.3K"
+    },
+    {
+      "title": "CB Consumer Confidence",
+      "currency": "USD",
       "impact": "Medium",
-      "datetime_raw": "2026-12-17T06:15:00-05:00",
+      "datetime_raw": "2026-12-22T10:00:00-05:00",
+      "forecast": "101.6",
+      "previous": "103.3"
+    },
+    {
+      "title": "Richmond Manufacturing Index",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-22T10:00:00-05:00",
+      "forecast": "4",
+      "previous": "3"
+    },
+    {
+      "title": "API Weekly Statistical Bulletin",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-22T16:30:00-05:00",
       "forecast": "-",
       "previous": "-"
     },
     {
-      "title": "Monetary Policy Summary",
-      "currency": "GBP",
-      "impact": "High",
-      "datetime_raw": "2026-12-17T07:00:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
-    {
-      "title": "MPC Official Bank Rate Votes",
-      "currency": "GBP",
-      "impact": "High",
-      "datetime_raw": "2026-12-17T07:00:00-05:00",
-      "forecast": "5-0-4",
-      "previous": "9-0-0"
-    },
-    {
-      "title": "Official Bank Rate",
-      "currency": "GBP",
-      "impact": "High",
-      "datetime_raw": "2026-12-17T07:00:00-05:00",
-      "forecast": "4.25%",
-      "previous": "4.00%"
-    },
-    {
-      "title": "BOE Inflation Letter",
-      "currency": "GBP",
-      "impact": "Low",
-      "datetime_raw": "2026-12-17T07:00:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
-    {
-      "title": "Main Refinancing Rate",
-      "currency": "EUR",
-      "impact": "High",
-      "datetime_raw": "2026-12-17T08:15:00-05:00",
-      "forecast": "2.90%",
-      "previous": "2.65%"
-    },
-    {
-      "title": "Monetary Policy Statement",
-      "currency": "EUR",
-      "impact": "High",
-      "datetime_raw": "2026-12-17T08:15:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
-    {
-      "title": "Philly Fed Manufacturing Index",
+      "title": "Core PCE Price Index m/m",
       "currency": "USD",
-      "impact": "Medium",
-      "datetime_raw": "2026-12-17T08:30:00-05:00",
-      "forecast": "12.3",
-      "previous": "6.3"
-    },
-    {
-      "title": "Building Permits",
-      "currency": "USD",
-      "impact": "Low",
-      "datetime_raw": "2026-12-17T08:30:00-05:00",
-      "forecast": "1.31M",
-      "previous": "1.30M"
-    },
-    {
-      "title": "Housing Starts",
-      "currency": "USD",
-      "impact": "Low",
-      "datetime_raw": "2026-12-17T08:30:00-05:00",
-      "forecast": "1.26M",
-      "previous": "1.31M"
-    },
-    {
-      "title": "Import Prices m/m",
-      "currency": "USD",
-      "impact": "Low",
-      "datetime_raw": "2026-12-17T08:30:00-05:00",
-      "forecast": "-0.4%",
-      "previous": "1.1%"
-    },
-    {
-      "title": "Unemployment Claims",
-      "currency": "USD",
-      "impact": "Low",
-      "datetime_raw": "2026-12-17T08:30:00-05:00",
-      "forecast": "195K",
-      "previous": "193K"
-    },
-    {
-      "title": "ECB Press Conference",
-      "currency": "EUR",
       "impact": "High",
-      "datetime_raw": "2026-12-17T08:45:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
-    {
-      "title": "Pending Home Sales m/m",
-      "currency": "USD",
-      "impact": "Low",
-      "datetime_raw": "2026-12-17T10:00:00-05:00",
+      "datetime_raw": "2026-12-23T08:30:00-05:00",
       "forecast": "0.2%",
-      "previous": "-4.7%"
+      "previous": "0.3%"
+    },
+    {
+      "title": "Final GDP q/q",
+      "currency": "USD",
+      "impact": "High",
+      "datetime_raw": "2026-12-23T08:30:00-05:00",
+      "forecast": "4.3%",
+      "previous": "4.3%"
+    },
+    {
+      "title": "Final GDP Price Index q/q",
+      "currency": "USD",
+      "impact": "Medium",
+      "datetime_raw": "2026-12-23T08:30:00-05:00",
+      "forecast": "1.9%",
+      "previous": "1.9%"
+    },
+    {
+      "title": "Core Durable Goods Orders m/m",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-23T08:30:00-05:00",
+      "forecast": "0.4%",
+      "previous": "0.5%"
+    },
+    {
+      "title": "Durable Goods Orders m/m",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-23T08:30:00-05:00",
+      "forecast": "-0.5%",
+      "previous": "0.2%"
+    },
+    {
+      "title": "Personal Income m/m",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-23T08:30:00-05:00",
+      "forecast": "0.3%",
+      "previous": "0.7%"
+    },
+    {
+      "title": "Personal Spending m/m",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-23T08:30:00-05:00",
+      "forecast": "0.3%",
+      "previous": "0.3%"
+    },
+    {
+      "title": "New Home Sales",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-23T10:00:00-05:00",
+      "forecast": "655K",
+      "previous": "701K"
+    },
+    {
+      "title": "Crude Oil Inventories",
+      "currency": "USD",
+      "impact": "Low",
+      "datetime_raw": "2026-12-23T10:30:00-05:00",
+      "forecast": "-",
+      "previous": "-2.1M"
     },
     {
       "title": "Natural Gas Storage",
       "currency": "USD",
       "impact": "Low",
-      "datetime_raw": "2026-12-17T10:30:00-05:00",
-      "forecast": "-43B",
-      "previous": "-23B"
+      "datetime_raw": "2026-12-23T12:00:00-05:00",
+      "forecast": "-",
+      "previous": "-55B"
     },
     {
-      "title": "MPC Member Mann Speaks",
-      "currency": "GBP",
-      "impact": "Low",
-      "datetime_raw": "2026-12-17T14:00:00-05:00",
+      "title": "German Bank Holiday",
+      "currency": "EUR",
+      "impact": "Holiday",
+      "datetime_raw": "2026-12-24T02:02:00-05:00",
       "forecast": "-",
       "previous": "-"
     },
     {
-      "title": "GfK Consumer Confidence",
-      "currency": "GBP",
+      "title": "Unemployment Claims",
+      "currency": "USD",
       "impact": "Low",
-      "datetime_raw": "2026-12-17T19:01:00-05:00",
-      "forecast": "-21",
-      "previous": "-22"
+      "datetime_raw": "2026-12-24T08:30:00-05:00",
+      "forecast": "190K",
+      "previous": "181K"
     },
     {
-      "title": "German GfK Consumer Climate",
-      "currency": "EUR",
-      "impact": "Low",
-      "datetime_raw": "2026-12-18T02:00:00-05:00",
-      "forecast": "-29.7",
-      "previous": "-30.2"
-    },
-    {
-      "title": "German PPI m/m",
-      "currency": "EUR",
-      "impact": "Low",
-      "datetime_raw": "2026-12-18T02:00:00-05:00",
-      "forecast": "-0.1%",
-      "previous": "1.4%"
-    },
-    {
-      "title": "Retail Sales m/m",
-      "currency": "GBP",
-      "impact": "Medium",
-      "datetime_raw": "2026-12-18T02:00:00-05:00",
-      "forecast": "-0.3%",
-      "previous": "0.7%"
-    },
-    {
-      "title": "Current Account",
-      "currency": "EUR",
-      "impact": "Low",
-      "datetime_raw": "2026-12-18T04:00:00-05:00",
-      "forecast": "10.2B",
-      "previous": "12.5B"
-    },
-    {
-      "title": "CBI Industrial Order Expectations",
-      "currency": "GBP",
-      "impact": "Low",
-      "datetime_raw": "2026-12-18T06:00:00-05:00",
-      "forecast": "-13",
-      "previous": "-12"
-    },
-    {
-      "title": "EU Economic Summit",
-      "currency": "EUR",
-      "impact": "Medium",
-      "datetime_raw": "2026-12-18T06:15:00-05:00",
+      "title": "Bank Holiday",
+      "currency": "AUD",
+      "impact": "Holiday",
+      "datetime_raw": "2026-12-24T16:00:00-05:00",
       "forecast": "-",
       "previous": "-"
     },
     {
-      "title": "Current Account",
-      "currency": "USD",
-      "impact": "Low",
-      "datetime_raw": "2026-12-18T08:30:00-05:00",
-      "forecast": "-328B",
-      "previous": "-246B"
-    },
-    {
-      "title": "Belgian NBB Business Climate",
+      "title": "French Bank Holiday",
       "currency": "EUR",
-      "impact": "Low",
-      "datetime_raw": "2026-12-18T09:00:00-05:00",
-      "forecast": "-14.1",
-      "previous": "-14.7"
-    },
-    {
-      "title": "Revised UoM Consumer Sentiment",
-      "currency": "USD",
-      "impact": "Medium",
-      "datetime_raw": "2026-12-18T10:00:00-05:00",
-      "forecast": "55.8",
-      "previous": "55.7"
-    },
-    {
-      "title": "Revised UoM Inflation Expectations",
-      "currency": "USD",
-      "impact": "Medium",
-      "datetime_raw": "2026-12-18T10:00:00-05:00",
+      "impact": "Holiday",
+      "datetime_raw": "2026-12-25T02:01:00-05:00",
       "forecast": "-",
-      "previous": "3.5%"
+      "previous": "-"
     },
     {
-      "title": "CB Leading Index m/m",
+      "title": "German Bank Holiday",
+      "currency": "EUR",
+      "impact": "Holiday",
+      "datetime_raw": "2026-12-25T02:02:00-05:00",
+      "forecast": "-",
+      "previous": "-"
+    },
+    {
+      "title": "Italian Bank Holiday",
+      "currency": "EUR",
+      "impact": "Holiday",
+      "datetime_raw": "2026-12-25T02:03:00-05:00",
+      "forecast": "-",
+      "previous": "-"
+    },
+    {
+      "title": "Bank Holiday",
+      "currency": "GBP",
+      "impact": "Holiday",
+      "datetime_raw": "2026-12-25T03:00:00-05:00",
+      "forecast": "-",
+      "previous": "-"
+    },
+    {
+      "title": "Bank Holiday",
       "currency": "USD",
-      "impact": "Low",
-      "datetime_raw": "2026-12-18T10:00:00-05:00",
-      "forecast": "-0.1%",
-      "previous": "-0.3%"
+      "impact": "Holiday",
+      "datetime_raw": "2026-12-25T08:00:00-05:00",
+      "forecast": "-",
+      "previous": "-"
     }
   ],
-  "high_impact_count": 3,
+  "high_impact_count": 2,
   "macro_summary": {
     "high_impact_events": [
       {
-        "title": "Monetary Policy Summary",
-        "currency": "GBP",
+        "title": "Core PCE Price Index m/m",
+        "currency": "USD",
         "impact": "High",
-        "datetime_raw": "2026-12-17T07:00:00-05:00",
-        "forecast": "-",
-        "previous": "-"
+        "datetime_raw": "2026-12-23T08:30:00-05:00",
+        "forecast": "0.2%",
+        "previous": "0.3%"
       },
       {
-        "title": "MPC Official Bank Rate Votes",
-        "currency": "GBP",
+        "title": "Final GDP q/q",
+        "currency": "USD",
         "impact": "High",
-        "datetime_raw": "2026-12-17T07:00:00-05:00",
-        "forecast": "5-0-4",
-        "previous": "9-0-0"
-      },
-      {
-        "title": "Official Bank Rate",
-        "currency": "GBP",
-        "impact": "High",
-        "datetime_raw": "2026-12-17T07:00:00-05:00",
-        "forecast": "4.25%",
-        "previous": "4.00%"
+        "datetime_raw": "2026-12-23T08:30:00-05:00",
+        "forecast": "4.3%",
+        "previous": "4.3%"
       }
     ],
     "dxy_bias": "Neutral",
