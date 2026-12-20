@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-20T17:12:39.234575Z",
-  "last_sync": "2026-12-20 10:12:39",
+  "timestamp": "2026-12-20T17:27:43.564229Z",
+  "last_sync": "2026-12-20 10:27:43",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -24,12 +24,12 @@
         "summary": "Minoristas 59.1% Comprados vs 40.9% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
       },
       "order_book": {
-        "order_long_pct": 48.2,
-        "order_short_pct": 51.8,
+        "order_long_pct": 48.8,
+        "order_short_pct": 51.2,
         "top_bsl": [
           {
             "price": 1.282,
-            "density_pct": 0.32,
+            "density_pct": 0.33,
             "dist_pips": 48.2,
             "label": "Buy Stops / BSL"
           },
@@ -9514,8 +9514,8 @@
       "spread_pips": 2.9,
       "bias": "BEARISH",
       "bias_desc": "SESGO INSTITUCIONAL VENTA",
-      "prob_buy": 37,
-      "prob_sell": 63,
+      "prob_buy": 40,
+      "prob_sell": 60,
       "retail_sentiment": {
         "long_pct": 64.0,
         "short_pct": 36.0,
@@ -9524,24 +9524,24 @@
         "summary": "Minoristas 64.0% Comprados vs 36.0% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
       },
       "order_book": {
-        "order_long_pct": 44.0,
-        "order_short_pct": 56.0,
+        "order_long_pct": 45.3,
+        "order_short_pct": 54.7,
         "top_bsl": [
           {
             "price": 0.654,
-            "density_pct": 0.36,
+            "density_pct": 0.37,
             "dist_pips": 79.0,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 0.6585,
-            "density_pct": 0.35,
+            "density_pct": 0.36,
             "dist_pips": 124.0,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 0.648,
-            "density_pct": 0.31,
+            "density_pct": 0.32,
             "dist_pips": 19.0,
             "label": "Buy Stops / BSL"
           }
@@ -9549,7 +9549,7 @@
         "top_ssl": [
           {
             "price": 0.645,
-            "density_pct": 0.23,
+            "density_pct": 0.24,
             "dist_pips": 11.0,
             "label": "Sell Stops / SSL"
           },
@@ -9561,7 +9561,7 @@
           },
           {
             "price": 0.637,
-            "density_pct": 0.17,
+            "density_pct": 0.18,
             "dist_pips": 91.0,
             "label": "Sell Stops / SSL"
           }
