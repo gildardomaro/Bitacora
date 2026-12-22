@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-22T16:57:38.099863Z",
-  "last_sync": "2026-12-22 09:57:38",
+  "timestamp": "2026-12-22T17:12:52.361002Z",
+  "last_sync": "2026-12-22 10:12:52",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -8,20 +8,20 @@
       "name": "GBP/USD (Libra / Dólar)",
       "display": "GBP/USD",
       "icon": "💷",
-      "price": 1.2789,
-      "bid": 1.27876,
-      "ask": 1.27905,
-      "spread_pips": 2.9,
-      "bias": "NEUTRAL",
-      "bias_desc": "MERCADO EN RANGO / NEUTRAL",
-      "prob_buy": 48,
-      "prob_sell": 52,
+      "price": 1.27817,
+      "bid": 1.27802,
+      "ask": 1.27832,
+      "spread_pips": 3.0,
+      "bias": "BEARISH",
+      "bias_desc": "SESGO INSTITUCIONAL VENTA",
+      "prob_buy": 41,
+      "prob_sell": 59,
       "retail_sentiment": {
-        "long_pct": 59.3,
-        "short_pct": 40.7,
-        "longs_in_loss": 36.8,
-        "shorts_in_loss": 15.1,
-        "summary": "Minoristas 59.3% Comprados vs 40.7% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
+        "long_pct": 59.4,
+        "short_pct": 40.6,
+        "longs_in_loss": 37.4,
+        "shorts_in_loss": 14.6,
+        "summary": "Minoristas 59.4% Comprados vs 40.6% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
       },
       "order_book": {
         "order_long_pct": 48.1,
@@ -30,19 +30,19 @@
           {
             "price": 1.282,
             "density_pct": 0.48,
-            "dist_pips": 31.0,
+            "dist_pips": 38.3,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 1.2815,
-            "density_pct": 0.29,
-            "dist_pips": 26.0,
+            "density_pct": 0.3,
+            "dist_pips": 33.3,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 1.2825,
             "density_pct": 0.29,
-            "dist_pips": 36.0,
+            "dist_pips": 43.3,
             "label": "Buy Stops / BSL"
           }
         ],
@@ -50,19 +50,19 @@
           {
             "price": 1.2705,
             "density_pct": 0.29,
-            "dist_pips": 84.0,
+            "dist_pips": 76.7,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 1.254,
             "density_pct": 0.19,
-            "dist_pips": 249.0,
+            "dist_pips": 241.7,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 1.2765,
             "density_pct": 0.19,
-            "dist_pips": 24.0,
+            "dist_pips": 16.7,
             "label": "Sell Stops / SSL"
           }
         ],
@@ -70,23 +70,16 @@
         "ssl_target": 1.2705
       },
       "technical_smc": {
-        "trend_h4": "ALCISTA 🟢",
+        "trend_h4": "BAJISTA 🔴",
         "trend_h1": "ALCISTA 🟢",
-        "trend_m30": "ALCISTA 🟢",
+        "trend_m30": "BAJISTA 🔴",
         "trend_m15": "BAJISTA 🔴",
-        "trend_m5": "ALCISTA 🟢",
+        "trend_m5": "BAJISTA 🔴",
         "zone": "PREMIUM 🔴 (Busca Ventas)",
         "h1_high": 1.28182,
         "h1_low": 1.27142,
         "h1_equilibrium": 1.27662,
         "candles_m15": [
-          {
-            "time": 1797873300,
-            "open": 1.27725,
-            "high": 1.2774,
-            "low": 1.27672,
-            "close": 1.277
-          },
           {
             "time": 1797874200,
             "open": 1.27701,
@@ -743,7 +736,14 @@
             "open": 1.27844,
             "high": 1.27911,
             "low": 1.2782,
-            "close": 1.27896
+            "close": 1.27908
+          },
+          {
+            "time": 1797958800,
+            "open": 1.27907,
+            "high": 1.27912,
+            "low": 1.27812,
+            "close": 1.27819
           }
         ],
         "candles_by_tf": {
@@ -1410,18 +1410,11 @@
               "time": 1797948000,
               "open": 1.27969,
               "high": 1.28042,
-              "low": 1.27816,
-              "close": 1.2789
+              "low": 1.27812,
+              "close": 1.27819
             }
           ],
           "H1": [
-            {
-              "time": 1797444000,
-              "open": 1.27343,
-              "high": 1.27477,
-              "low": 1.27324,
-              "close": 1.27443
-            },
             {
               "time": 1797447600,
               "open": 1.2744,
@@ -2078,17 +2071,17 @@
               "open": 1.27921,
               "high": 1.27922,
               "low": 1.27816,
-              "close": 1.2789
+              "close": 1.27908
+            },
+            {
+              "time": 1797958800,
+              "open": 1.27907,
+              "high": 1.27912,
+              "low": 1.27812,
+              "close": 1.27819
             }
           ],
           "M30": [
-            {
-              "time": 1797615000,
-              "open": 1.2778,
-              "high": 1.27819,
-              "low": 1.27753,
-              "close": 1.27804
-            },
             {
               "time": 1797616800,
               "open": 1.27806,
@@ -2745,17 +2738,17 @@
               "open": 1.27822,
               "high": 1.27911,
               "low": 1.27819,
-              "close": 1.27892
+              "close": 1.27908
+            },
+            {
+              "time": 1797958800,
+              "open": 1.27907,
+              "high": 1.27912,
+              "low": 1.27812,
+              "close": 1.27819
             }
           ],
           "M15": [
-            {
-              "time": 1797873300,
-              "open": 1.27725,
-              "high": 1.2774,
-              "low": 1.27672,
-              "close": 1.277
-            },
             {
               "time": 1797874200,
               "open": 1.27701,
@@ -3412,31 +3405,17 @@
               "open": 1.27844,
               "high": 1.27911,
               "low": 1.2782,
-              "close": 1.27896
+              "close": 1.27908
+            },
+            {
+              "time": 1797958800,
+              "open": 1.27907,
+              "high": 1.27912,
+              "low": 1.27812,
+              "close": 1.27819
             }
           ],
           "M5": [
-            {
-              "time": 1797930300,
-              "open": 1.27801,
-              "high": 1.2781,
-              "low": 1.27748,
-              "close": 1.27748
-            },
-            {
-              "time": 1797930600,
-              "open": 1.27747,
-              "high": 1.27808,
-              "low": 1.27736,
-              "close": 1.27807
-            },
-            {
-              "time": 1797930900,
-              "open": 1.27806,
-              "high": 1.2782,
-              "low": 1.27764,
-              "close": 1.2777
-            },
             {
               "time": 1797931200,
               "open": 1.27773,
@@ -4078,116 +4057,32 @@
               "time": 1797958500,
               "open": 1.27889,
               "high": 1.27911,
-              "low": 1.27889,
-              "close": 1.27896
+              "low": 1.27882,
+              "close": 1.27908
+            },
+            {
+              "time": 1797958800,
+              "open": 1.27907,
+              "high": 1.27912,
+              "low": 1.27867,
+              "close": 1.27869
+            },
+            {
+              "time": 1797959100,
+              "open": 1.27868,
+              "high": 1.27869,
+              "low": 1.27816,
+              "close": 1.27818
+            },
+            {
+              "time": 1797959400,
+              "open": 1.27816,
+              "high": 1.27826,
+              "low": 1.27812,
+              "close": 1.27822
             }
           ],
           "M1": [
-            {
-              "time": 1797952980,
-              "open": 1.2801,
-              "high": 1.2801,
-              "low": 1.27994,
-              "close": 1.27994
-            },
-            {
-              "time": 1797953040,
-              "open": 1.27991,
-              "high": 1.27994,
-              "low": 1.27967,
-              "close": 1.2797
-            },
-            {
-              "time": 1797953100,
-              "open": 1.27971,
-              "high": 1.27979,
-              "low": 1.2796,
-              "close": 1.27978
-            },
-            {
-              "time": 1797953160,
-              "open": 1.27978,
-              "high": 1.27983,
-              "low": 1.27968,
-              "close": 1.27983
-            },
-            {
-              "time": 1797953220,
-              "open": 1.27982,
-              "high": 1.27988,
-              "low": 1.27944,
-              "close": 1.27946
-            },
-            {
-              "time": 1797953280,
-              "open": 1.27948,
-              "high": 1.27959,
-              "low": 1.27941,
-              "close": 1.27958
-            },
-            {
-              "time": 1797953340,
-              "open": 1.27958,
-              "high": 1.27966,
-              "low": 1.27952,
-              "close": 1.2796
-            },
-            {
-              "time": 1797953400,
-              "open": 1.27959,
-              "high": 1.27973,
-              "low": 1.27949,
-              "close": 1.27952
-            },
-            {
-              "time": 1797953460,
-              "open": 1.27953,
-              "high": 1.27953,
-              "low": 1.27918,
-              "close": 1.27928
-            },
-            {
-              "time": 1797953520,
-              "open": 1.27928,
-              "high": 1.27936,
-              "low": 1.2792,
-              "close": 1.27928
-            },
-            {
-              "time": 1797953580,
-              "open": 1.27928,
-              "high": 1.27941,
-              "low": 1.27917,
-              "close": 1.27937
-            },
-            {
-              "time": 1797953640,
-              "open": 1.27938,
-              "high": 1.27939,
-              "low": 1.27928,
-              "close": 1.27933
-            },
-            {
-              "time": 1797953700,
-              "open": 1.27932,
-              "high": 1.27972,
-              "low": 1.27932,
-              "close": 1.27972
-            },
-            {
-              "time": 1797953760,
-              "open": 1.27972,
-              "high": 1.27998,
-              "low": 1.27971,
-              "close": 1.2799
-            },
-            {
-              "time": 1797953820,
-              "open": 1.2799,
-              "high": 1.27997,
-              "low": 1.27988,
-              "close": 1.27989
-            },
             {
               "time": 1797953880,
               "open": 1.2799,
@@ -4746,7 +4641,112 @@
               "open": 1.27892,
               "high": 1.27898,
               "low": 1.2789,
-              "close": 1.27897
+              "close": 1.27892
+            },
+            {
+              "time": 1797958680,
+              "open": 1.27894,
+              "high": 1.27894,
+              "low": 1.27888,
+              "close": 1.2789
+            },
+            {
+              "time": 1797958740,
+              "open": 1.27889,
+              "high": 1.2791,
+              "low": 1.27882,
+              "close": 1.27908
+            },
+            {
+              "time": 1797958800,
+              "open": 1.27907,
+              "high": 1.27912,
+              "low": 1.27887,
+              "close": 1.27887
+            },
+            {
+              "time": 1797958860,
+              "open": 1.27884,
+              "high": 1.27893,
+              "low": 1.2788,
+              "close": 1.2789
+            },
+            {
+              "time": 1797958920,
+              "open": 1.27889,
+              "high": 1.2789,
+              "low": 1.27881,
+              "close": 1.27882
+            },
+            {
+              "time": 1797958980,
+              "open": 1.27882,
+              "high": 1.27891,
+              "low": 1.2787,
+              "close": 1.27887
+            },
+            {
+              "time": 1797959040,
+              "open": 1.27888,
+              "high": 1.27889,
+              "low": 1.27867,
+              "close": 1.27869
+            },
+            {
+              "time": 1797959100,
+              "open": 1.27868,
+              "high": 1.27869,
+              "low": 1.27854,
+              "close": 1.27856
+            },
+            {
+              "time": 1797959160,
+              "open": 1.27854,
+              "high": 1.27861,
+              "low": 1.27852,
+              "close": 1.27855
+            },
+            {
+              "time": 1797959220,
+              "open": 1.27856,
+              "high": 1.27857,
+              "low": 1.27839,
+              "close": 1.2784
+            },
+            {
+              "time": 1797959280,
+              "open": 1.2784,
+              "high": 1.2784,
+              "low": 1.27822,
+              "close": 1.27822
+            },
+            {
+              "time": 1797959340,
+              "open": 1.27821,
+              "high": 1.27822,
+              "low": 1.27816,
+              "close": 1.27818
+            },
+            {
+              "time": 1797959400,
+              "open": 1.27816,
+              "high": 1.27821,
+              "low": 1.27812,
+              "close": 1.27818
+            },
+            {
+              "time": 1797959460,
+              "open": 1.27816,
+              "high": 1.27826,
+              "low": 1.27816,
+              "close": 1.27816
+            },
+            {
+              "time": 1797959520,
+              "open": 1.27817,
+              "high": 1.27824,
+              "low": 1.27816,
+              "close": 1.2782
             }
           ]
         }
@@ -4758,61 +4758,61 @@
       "name": "XAU/USD (Oro / Dólar)",
       "display": "XAU/USD (Oro)",
       "icon": "🥇",
-      "price": 3597.32,
-      "bid": 3594.95,
-      "ask": 3599.7,
+      "price": 3594.64,
+      "bid": 3592.27,
+      "ask": 3597.02,
       "spread_pips": 475.0,
-      "bias": "NEUTRAL",
-      "bias_desc": "MERCADO EN RANGO / NEUTRAL",
-      "prob_buy": 51,
-      "prob_sell": 49,
+      "bias": "BEARISH",
+      "bias_desc": "SESGO INSTITUCIONAL VENTA",
+      "prob_buy": 47,
+      "prob_sell": 53,
       "retail_sentiment": {
         "long_pct": 61.2,
         "short_pct": 38.8,
-        "longs_in_loss": 33.4,
-        "shorts_in_loss": 13.8,
+        "longs_in_loss": 33.9,
+        "shorts_in_loss": 13.3,
         "summary": "Minoristas 61.2% Comprados vs 38.8% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
       },
       "order_book": {
-        "order_long_pct": 66.1,
-        "order_short_pct": 33.9,
+        "order_long_pct": 65.4,
+        "order_short_pct": 34.6,
         "top_bsl": [
           {
             "price": 3615.5,
-            "density_pct": 0.75,
-            "dist_pips": 1818.0,
+            "density_pct": 0.73,
+            "dist_pips": 2086.0,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 3627.0,
-            "density_pct": 0.51,
-            "dist_pips": 2968.0,
+            "density_pct": 0.49,
+            "dist_pips": 3236.0,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 3627.5,
-            "density_pct": 0.34,
-            "dist_pips": 3018.0,
+            "density_pct": 0.33,
+            "dist_pips": 3286.0,
             "label": "Buy Stops / BSL"
           }
         ],
         "top_ssl": [
           {
             "price": 3567.5,
-            "density_pct": 0.65,
-            "dist_pips": 2982.0,
+            "density_pct": 0.63,
+            "dist_pips": 2714.0,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 3590.0,
-            "density_pct": 0.19,
-            "dist_pips": 732.0,
+            "density_pct": 0.21,
+            "dist_pips": 464.0,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 3565.5,
             "density_pct": 0.12,
-            "dist_pips": 3182.0,
+            "dist_pips": 2914.0,
             "label": "Sell Stops / SSL"
           }
         ],
@@ -4822,21 +4822,14 @@
       "technical_smc": {
         "trend_h4": "BAJISTA 🔴",
         "trend_h1": "BAJISTA 🔴",
-        "trend_m30": "ALCISTA 🟢",
-        "trend_m15": "ALCISTA 🟢",
+        "trend_m30": "BAJISTA 🔴",
+        "trend_m15": "BAJISTA 🔴",
         "trend_m5": "BAJISTA 🔴",
         "zone": "DESCUENTO 🟢 (Busca Compras)",
         "h1_high": 3719.3,
         "h1_low": 3567.93,
         "h1_equilibrium": 3643.61,
         "candles_m15": [
-          {
-            "time": 1797869700,
-            "open": 3630.13,
-            "high": 3630.51,
-            "low": 3625.31,
-            "close": 3627.9
-          },
           {
             "time": 1797870600,
             "open": 3627.84,
@@ -5493,7 +5486,14 @@
             "open": 3595.68,
             "high": 3598.62,
             "low": 3593.84,
-            "close": 3597.49
+            "close": 3596.19
+          },
+          {
+            "time": 1797958800,
+            "open": 3596.14,
+            "high": 3597.93,
+            "low": 3594.11,
+            "close": 3594.76
           }
         ],
         "candles_by_tf": {
@@ -6161,17 +6161,10 @@
               "open": 3585.62,
               "high": 3621.89,
               "low": 3584.18,
-              "close": 3597.52
+              "close": 3594.76
             }
           ],
           "H1": [
-            {
-              "time": 1797429600,
-              "open": 3642.18,
-              "high": 3650.0,
-              "low": 3635.26,
-              "close": 3646.42
-            },
             {
               "time": 1797433200,
               "open": 3646.42,
@@ -6828,17 +6821,17 @@
               "open": 3603.7,
               "high": 3605.63,
               "low": 3592.98,
-              "close": 3597.52
+              "close": 3596.19
+            },
+            {
+              "time": 1797958800,
+              "open": 3596.14,
+              "high": 3597.93,
+              "low": 3594.11,
+              "close": 3594.7
             }
           ],
           "M30": [
-            {
-              "time": 1797607800,
-              "open": 3634.95,
-              "high": 3638.78,
-              "low": 3630.75,
-              "close": 3638.4
-            },
             {
               "time": 1797609600,
               "open": 3638.45,
@@ -7495,17 +7488,17 @@
               "open": 3593.8,
               "high": 3598.82,
               "low": 3593.76,
-              "close": 3597.49
+              "close": 3596.19
+            },
+            {
+              "time": 1797958800,
+              "open": 3596.14,
+              "high": 3597.93,
+              "low": 3594.11,
+              "close": 3594.66
             }
           ],
           "M15": [
-            {
-              "time": 1797869700,
-              "open": 3630.13,
-              "high": 3630.51,
-              "low": 3625.31,
-              "close": 3627.9
-            },
             {
               "time": 1797870600,
               "open": 3627.84,
@@ -8162,31 +8155,17 @@
               "open": 3595.68,
               "high": 3598.62,
               "low": 3593.84,
-              "close": 3597.49
+              "close": 3596.19
+            },
+            {
+              "time": 1797958800,
+              "open": 3596.14,
+              "high": 3597.93,
+              "low": 3594.11,
+              "close": 3594.76
             }
           ],
           "M5": [
-            {
-              "time": 1797930300,
-              "open": 3599.84,
-              "high": 3599.92,
-              "low": 3595.55,
-              "close": 3595.59
-            },
-            {
-              "time": 1797930600,
-              "open": 3595.57,
-              "high": 3597.38,
-              "low": 3594.61,
-              "close": 3596.26
-            },
-            {
-              "time": 1797930900,
-              "open": 3596.17,
-              "high": 3598.24,
-              "low": 3592.4,
-              "close": 3593.07
-            },
             {
               "time": 1797931200,
               "open": 3593.2,
@@ -8828,116 +8807,32 @@
               "time": 1797958500,
               "open": 3597.26,
               "high": 3598.62,
-              "low": 3596.72,
-              "close": 3597.49
+              "low": 3596.01,
+              "close": 3596.19
+            },
+            {
+              "time": 1797958800,
+              "open": 3596.14,
+              "high": 3597.93,
+              "low": 3595.61,
+              "close": 3597.28
+            },
+            {
+              "time": 1797959100,
+              "open": 3597.27,
+              "high": 3597.8,
+              "low": 3594.72,
+              "close": 3595.07
+            },
+            {
+              "time": 1797959400,
+              "open": 3595.12,
+              "high": 3596.05,
+              "low": 3594.11,
+              "close": 3594.77
             }
           ],
           "M1": [
-            {
-              "time": 1797952980,
-              "open": 3613.3,
-              "high": 3614.56,
-              "low": 3611.89,
-              "close": 3612.3
-            },
-            {
-              "time": 1797953040,
-              "open": 3612.24,
-              "high": 3613.53,
-              "low": 3611.97,
-              "close": 3613.14
-            },
-            {
-              "time": 1797953100,
-              "open": 3613.18,
-              "high": 3613.72,
-              "low": 3610.91,
-              "close": 3611.18
-            },
-            {
-              "time": 1797953160,
-              "open": 3611.27,
-              "high": 3611.78,
-              "low": 3609.93,
-              "close": 3611.53
-            },
-            {
-              "time": 1797953220,
-              "open": 3611.43,
-              "high": 3611.43,
-              "low": 3609.01,
-              "close": 3609.95
-            },
-            {
-              "time": 1797953280,
-              "open": 3610.01,
-              "high": 3611.5,
-              "low": 3609.57,
-              "close": 3611.24
-            },
-            {
-              "time": 1797953340,
-              "open": 3611.35,
-              "high": 3612.85,
-              "low": 3610.8,
-              "close": 3612.2
-            },
-            {
-              "time": 1797953400,
-              "open": 3612.29,
-              "high": 3613.29,
-              "low": 3609.98,
-              "close": 3609.98
-            },
-            {
-              "time": 1797953460,
-              "open": 3610.06,
-              "high": 3610.74,
-              "low": 3609.68,
-              "close": 3609.91
-            },
-            {
-              "time": 1797953520,
-              "open": 3609.96,
-              "high": 3611.03,
-              "low": 3609.74,
-              "close": 3611.03
-            },
-            {
-              "time": 1797953580,
-              "open": 3611.09,
-              "high": 3612.64,
-              "low": 3610.92,
-              "close": 3611.12
-            },
-            {
-              "time": 1797953640,
-              "open": 3611.18,
-              "high": 3611.5,
-              "low": 3608.64,
-              "close": 3609.68
-            },
-            {
-              "time": 1797953700,
-              "open": 3609.64,
-              "high": 3612.27,
-              "low": 3609.52,
-              "close": 3612.14
-            },
-            {
-              "time": 1797953760,
-              "open": 3612.18,
-              "high": 3615.57,
-              "low": 3611.72,
-              "close": 3614.99
-            },
-            {
-              "time": 1797953820,
-              "open": 3614.96,
-              "high": 3615.38,
-              "low": 3612.03,
-              "close": 3612.08
-            },
             {
               "time": 1797953880,
               "open": 3612.22,
@@ -9495,8 +9390,113 @@
               "time": 1797958620,
               "open": 3597.8,
               "high": 3597.93,
-              "low": 3597.09,
-              "close": 3597.49
+              "low": 3597.07,
+              "close": 3597.78
+            },
+            {
+              "time": 1797958680,
+              "open": 3597.69,
+              "high": 3597.72,
+              "low": 3596.33,
+              "close": 3596.66
+            },
+            {
+              "time": 1797958740,
+              "open": 3596.61,
+              "high": 3597.04,
+              "low": 3596.01,
+              "close": 3596.19
+            },
+            {
+              "time": 1797958800,
+              "open": 3596.14,
+              "high": 3597.24,
+              "low": 3595.7,
+              "close": 3596.34
+            },
+            {
+              "time": 1797958860,
+              "open": 3596.27,
+              "high": 3596.78,
+              "low": 3596.14,
+              "close": 3596.49
+            },
+            {
+              "time": 1797958920,
+              "open": 3596.43,
+              "high": 3596.78,
+              "low": 3596.39,
+              "close": 3596.78
+            },
+            {
+              "time": 1797958980,
+              "open": 3596.73,
+              "high": 3597.93,
+              "low": 3595.61,
+              "close": 3597.58
+            },
+            {
+              "time": 1797959040,
+              "open": 3597.67,
+              "high": 3597.89,
+              "low": 3597.18,
+              "close": 3597.28
+            },
+            {
+              "time": 1797959100,
+              "open": 3597.27,
+              "high": 3597.8,
+              "low": 3596.32,
+              "close": 3596.32
+            },
+            {
+              "time": 1797959160,
+              "open": 3596.33,
+              "high": 3596.72,
+              "low": 3595.8,
+              "close": 3596.46
+            },
+            {
+              "time": 1797959220,
+              "open": 3596.52,
+              "high": 3596.99,
+              "low": 3596.18,
+              "close": 3596.22
+            },
+            {
+              "time": 1797959280,
+              "open": 3596.06,
+              "high": 3596.22,
+              "low": 3595.16,
+              "close": 3595.34
+            },
+            {
+              "time": 1797959340,
+              "open": 3595.28,
+              "high": 3595.43,
+              "low": 3594.72,
+              "close": 3595.07
+            },
+            {
+              "time": 1797959400,
+              "open": 3595.12,
+              "high": 3595.7,
+              "low": 3594.72,
+              "close": 3595.45
+            },
+            {
+              "time": 1797959460,
+              "open": 3595.39,
+              "high": 3596.05,
+              "low": 3594.11,
+              "close": 3594.16
+            },
+            {
+              "time": 1797959520,
+              "open": 3594.34,
+              "high": 3594.84,
+              "low": 3594.24,
+              "close": 3594.77
             }
           ]
         }
@@ -9508,9 +9508,9 @@
       "name": "AUD/USD (Dólar Australiano)",
       "display": "AUD/USD",
       "icon": "🦘",
-      "price": 0.65007,
-      "bid": 0.64996,
-      "ask": 0.65018,
+      "price": 0.64973,
+      "bid": 0.64962,
+      "ask": 0.64984,
       "spread_pips": 2.2,
       "bias": "BEARISH",
       "bias_desc": "SESGO INSTITUCIONAL VENTA",
@@ -9519,50 +9519,50 @@
       "retail_sentiment": {
         "long_pct": 64.3,
         "short_pct": 35.7,
-        "longs_in_loss": 46.1,
-        "shorts_in_loss": 11.1,
+        "longs_in_loss": 47.2,
+        "shorts_in_loss": 10.3,
         "summary": "Minoristas 64.3% Comprados vs 35.7% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
       },
       "order_book": {
-        "order_long_pct": 46.3,
-        "order_short_pct": 53.7,
+        "order_long_pct": 46.2,
+        "order_short_pct": 53.8,
         "top_bsl": [
           {
             "price": 0.651,
             "density_pct": 0.86,
-            "dist_pips": 9.3,
+            "dist_pips": 12.7,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 0.6515,
             "density_pct": 0.85,
-            "dist_pips": 14.3,
+            "dist_pips": 17.7,
             "label": "Buy Stops / BSL"
           },
           {
             "price": 0.654,
-            "density_pct": 0.45,
-            "dist_pips": 39.3,
+            "density_pct": 0.44,
+            "dist_pips": 42.7,
             "label": "Buy Stops / BSL"
           }
         ],
         "top_ssl": [
           {
             "price": 0.648,
-            "density_pct": 0.73,
-            "dist_pips": 20.7,
+            "density_pct": 0.74,
+            "dist_pips": 17.3,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 0.6475,
             "density_pct": 0.68,
-            "dist_pips": 25.7,
+            "dist_pips": 22.3,
             "label": "Sell Stops / SSL"
           },
           {
             "price": 0.6485,
             "density_pct": 0.58,
-            "dist_pips": 15.7,
+            "dist_pips": 12.3,
             "label": "Sell Stops / SSL"
           }
         ],
@@ -9572,21 +9572,14 @@
       "technical_smc": {
         "trend_h4": "ALCISTA 🟢",
         "trend_h1": "ALCISTA 🟢",
-        "trend_m30": "ALCISTA 🟢",
+        "trend_m30": "BAJISTA 🔴",
         "trend_m15": "BAJISTA 🔴",
         "trend_m5": "BAJISTA 🔴",
         "zone": "PREMIUM 🔴 (Busca Ventas)",
         "h1_high": 0.65114,
-        "h1_low": 0.63752,
-        "h1_equilibrium": 0.64433,
+        "h1_low": 0.63836,
+        "h1_equilibrium": 0.64475,
         "candles_m15": [
-          {
-            "time": 1797873300,
-            "open": 0.64838,
-            "high": 0.64858,
-            "low": 0.64826,
-            "close": 0.64858
-          },
           {
             "time": 1797874200,
             "open": 0.64858,
@@ -10241,9 +10234,16 @@
           {
             "time": 1797957900,
             "open": 0.64998,
-            "high": 0.65008,
+            "high": 0.65014,
             "low": 0.64988,
-            "close": 0.65008
+            "close": 0.65009
+          },
+          {
+            "time": 1797958800,
+            "open": 0.65012,
+            "high": 0.65016,
+            "low": 0.64967,
+            "close": 0.64973
           }
         ],
         "candles_by_tf": {
@@ -10911,17 +10911,10 @@
               "open": 0.64996,
               "high": 0.65114,
               "low": 0.64959,
-              "close": 0.65007
+              "close": 0.64973
             }
           ],
           "H1": [
-            {
-              "time": 1797444000,
-              "open": 0.63768,
-              "high": 0.63892,
-              "low": 0.63752,
-              "close": 0.63859
-            },
             {
               "time": 1797447600,
               "open": 0.63858,
@@ -11578,17 +11571,17 @@
               "open": 0.65038,
               "high": 0.65039,
               "low": 0.64959,
-              "close": 0.65007
+              "close": 0.65009
+            },
+            {
+              "time": 1797958800,
+              "open": 0.65012,
+              "high": 0.65016,
+              "low": 0.64967,
+              "close": 0.64973
             }
           ],
           "M30": [
-            {
-              "time": 1797615000,
-              "open": 0.64727,
-              "high": 0.64736,
-              "low": 0.64698,
-              "close": 0.64712
-            },
             {
               "time": 1797616800,
               "open": 0.64716,
@@ -12245,17 +12238,17 @@
               "open": 0.64959,
               "high": 0.65014,
               "low": 0.64959,
-              "close": 0.65008
+              "close": 0.65009
+            },
+            {
+              "time": 1797958800,
+              "open": 0.65012,
+              "high": 0.65016,
+              "low": 0.64967,
+              "close": 0.64973
             }
           ],
           "M15": [
-            {
-              "time": 1797873300,
-              "open": 0.64838,
-              "high": 0.64858,
-              "low": 0.64826,
-              "close": 0.64858
-            },
             {
               "time": 1797874200,
               "open": 0.64858,
@@ -12910,33 +12903,19 @@
             {
               "time": 1797957900,
               "open": 0.64998,
-              "high": 0.65008,
+              "high": 0.65014,
               "low": 0.64988,
-              "close": 0.65008
+              "close": 0.65009
+            },
+            {
+              "time": 1797958800,
+              "open": 0.65012,
+              "high": 0.65016,
+              "low": 0.64967,
+              "close": 0.64973
             }
           ],
           "M5": [
-            {
-              "time": 1797930300,
-              "open": 0.65061,
-              "high": 0.65069,
-              "low": 0.65004,
-              "close": 0.65004
-            },
-            {
-              "time": 1797930600,
-              "open": 0.65004,
-              "high": 0.65019,
-              "low": 0.64996,
-              "close": 0.65019
-            },
-            {
-              "time": 1797930900,
-              "open": 0.65016,
-              "high": 0.65024,
-              "low": 0.65008,
-              "close": 0.65009
-            },
             {
               "time": 1797931200,
               "open": 0.6501,
@@ -13577,117 +13556,33 @@
             {
               "time": 1797958500,
               "open": 0.65006,
-              "high": 0.65008,
+              "high": 0.65014,
               "low": 0.65004,
-              "close": 0.65008
+              "close": 0.65009
+            },
+            {
+              "time": 1797958800,
+              "open": 0.65012,
+              "high": 0.65016,
+              "low": 0.64997,
+              "close": 0.64999
+            },
+            {
+              "time": 1797959100,
+              "open": 0.64998,
+              "high": 0.64999,
+              "low": 0.64979,
+              "close": 0.6498
+            },
+            {
+              "time": 1797959400,
+              "open": 0.64984,
+              "high": 0.64984,
+              "low": 0.64967,
+              "close": 0.64973
             }
           ],
           "M1": [
-            {
-              "time": 1797952920,
-              "open": 0.65087,
-              "high": 0.65098,
-              "low": 0.65086,
-              "close": 0.65098
-            },
-            {
-              "time": 1797952980,
-              "open": 0.65102,
-              "high": 0.65102,
-              "low": 0.65094,
-              "close": 0.65094
-            },
-            {
-              "time": 1797953040,
-              "open": 0.65092,
-              "high": 0.65096,
-              "low": 0.65091,
-              "close": 0.65095
-            },
-            {
-              "time": 1797953100,
-              "open": 0.65094,
-              "high": 0.65099,
-              "low": 0.65091,
-              "close": 0.65098
-            },
-            {
-              "time": 1797953160,
-              "open": 0.65102,
-              "high": 0.65104,
-              "low": 0.65099,
-              "close": 0.65104
-            },
-            {
-              "time": 1797953220,
-              "open": 0.65107,
-              "high": 0.65114,
-              "low": 0.65099,
-              "close": 0.65099
-            },
-            {
-              "time": 1797953280,
-              "open": 0.651,
-              "high": 0.65103,
-              "low": 0.651,
-              "close": 0.65101
-            },
-            {
-              "time": 1797953340,
-              "open": 0.65102,
-              "high": 0.65107,
-              "low": 0.65102,
-              "close": 0.65107
-            },
-            {
-              "time": 1797953400,
-              "open": 0.6511,
-              "high": 0.6511,
-              "low": 0.6509,
-              "close": 0.6509
-            },
-            {
-              "time": 1797953460,
-              "open": 0.6509,
-              "high": 0.6509,
-              "low": 0.65067,
-              "close": 0.65068
-            },
-            {
-              "time": 1797953520,
-              "open": 0.65072,
-              "high": 0.65072,
-              "low": 0.65057,
-              "close": 0.65058
-            },
-            {
-              "time": 1797953580,
-              "open": 0.65062,
-              "high": 0.65073,
-              "low": 0.65062,
-              "close": 0.65072
-            },
-            {
-              "time": 1797953640,
-              "open": 0.65073,
-              "high": 0.65073,
-              "low": 0.65061,
-              "close": 0.65062
-            },
-            {
-              "time": 1797953700,
-              "open": 0.65063,
-              "high": 0.65076,
-              "low": 0.65062,
-              "close": 0.65076
-            },
-            {
-              "time": 1797953760,
-              "open": 0.65079,
-              "high": 0.65087,
-              "low": 0.65077,
-              "close": 0.65086
-            },
             {
               "time": 1797953820,
               "open": 0.65083,
@@ -14244,9 +14139,114 @@
             {
               "time": 1797958620,
               "open": 0.65008,
-              "high": 0.65008,
+              "high": 0.65014,
               "low": 0.65007,
-              "close": 0.65008
+              "close": 0.65014
+            },
+            {
+              "time": 1797958680,
+              "open": 0.65013,
+              "high": 0.65014,
+              "low": 0.6501,
+              "close": 0.6501
+            },
+            {
+              "time": 1797958740,
+              "open": 0.65009,
+              "high": 0.65009,
+              "low": 0.65004,
+              "close": 0.65009
+            },
+            {
+              "time": 1797958800,
+              "open": 0.65012,
+              "high": 0.65016,
+              "low": 0.65004,
+              "close": 0.65004
+            },
+            {
+              "time": 1797958860,
+              "open": 0.65002,
+              "high": 0.65009,
+              "low": 0.65002,
+              "close": 0.65009
+            },
+            {
+              "time": 1797958920,
+              "open": 0.6501,
+              "high": 0.6501,
+              "low": 0.65009,
+              "close": 0.65009
+            },
+            {
+              "time": 1797958980,
+              "open": 0.65006,
+              "high": 0.65008,
+              "low": 0.65,
+              "close": 0.65004
+            },
+            {
+              "time": 1797959040,
+              "open": 0.65007,
+              "high": 0.65007,
+              "low": 0.64997,
+              "close": 0.64999
+            },
+            {
+              "time": 1797959100,
+              "open": 0.64998,
+              "high": 0.64999,
+              "low": 0.64994,
+              "close": 0.64994
+            },
+            {
+              "time": 1797959160,
+              "open": 0.64993,
+              "high": 0.64993,
+              "low": 0.64989,
+              "close": 0.6499
+            },
+            {
+              "time": 1797959220,
+              "open": 0.64992,
+              "high": 0.64999,
+              "low": 0.64989,
+              "close": 0.64995
+            },
+            {
+              "time": 1797959280,
+              "open": 0.64992,
+              "high": 0.64992,
+              "low": 0.64979,
+              "close": 0.6498
+            },
+            {
+              "time": 1797959340,
+              "open": 0.64979,
+              "high": 0.6498,
+              "low": 0.64979,
+              "close": 0.6498
+            },
+            {
+              "time": 1797959400,
+              "open": 0.64984,
+              "high": 0.64984,
+              "low": 0.64978,
+              "close": 0.64978
+            },
+            {
+              "time": 1797959460,
+              "open": 0.64977,
+              "high": 0.64981,
+              "low": 0.64969,
+              "close": 0.64969
+            },
+            {
+              "time": 1797959520,
+              "open": 0.6497,
+              "high": 0.64974,
+              "low": 0.64967,
+              "close": 0.64973
             }
           ]
         }
@@ -14254,22 +14254,6 @@
     }
   ],
   "calendar": [
-    {
-      "title": "CB Consumer Confidence",
-      "currency": "USD",
-      "impact": "Medium",
-      "datetime_raw": "2026-12-22T10:00:00-05:00",
-      "forecast": "101.6",
-      "previous": "103.3"
-    },
-    {
-      "title": "Richmond Manufacturing Index",
-      "currency": "USD",
-      "impact": "Low",
-      "datetime_raw": "2026-12-22T10:00:00-05:00",
-      "forecast": "4",
-      "previous": "3"
-    },
     {
       "title": "API Weekly Statistical Bulletin",
       "currency": "USD",
