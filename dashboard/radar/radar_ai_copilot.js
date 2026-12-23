@@ -231,11 +231,15 @@
 
   let smcAnalysis = { orderBlocks: [], bslSwing: null, sslSwing: null, eqMid: null, markers: [] };
   let imbAnalysis = null;
+  let chartIndAnalysis = null;
   let showOB = true;
   let showLiq = true;
   let showEQ = true;
   let showEMA = true;
   let showIMB = true;
+  let showRSI = true;
+  let showStoch = true;
+  let showVolDelta = true;
   let isChartExpanded = false;
   let isLoadingOlder = false;
   let hasMoreHistory = true;
@@ -249,6 +253,11 @@
   function getImbalanceConfig() {
     if (!window.MARO_IMBALANCE) return null;
     return window.MARO_IMBALANCE.mergeConfig(window.MARO_IMB_CONFIG || {});
+  }
+
+  function getChartIndicatorsConfig() {
+    if (!window.MARO_CHART_INDICATORS) return null;
+    return window.MARO_CHART_INDICATORS.mergeConfig(window.MARO_IND_CONFIG || {});
   }
 
   // Sanitizador estricto: elimina cualquier mención del nombre del usuario o de OANDA
@@ -439,6 +448,19 @@
     .cp-trend-bar .cp-tf-row { margin-top: 0; gap: 5px; }
     .cp-trend-bar .cp-tf-badge { flex: none; min-width: 46px; padding: 3px 9px; }
     .cp-trend-bar-meta { margin-left: auto; font-size: 10px; color: #94a3b8; }
+    .cp-visual-panels {
+      flex: 0 0 auto;
+      height: 228px;
+      background: #070a10;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .cp-visual-panels canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
     .copilot-pills {
       display: flex;
       align-items: center;
@@ -1048,6 +1070,12 @@
                     </div>
                     <div class="cp-ind-group-title">Indicadores Técnicos y EMAs</div>
                     <div class="cp-ind-menu-list" id="cpProIndList"></div>
+                    <div class="cp-ind-group-title">Paneles Visuales</div>
+                    <div class="cp-ind-menu-list">
+                      <button type="button" class="cp-layer-btn active" id="btnToggleRSI" title="Mostrar/Ocultar panel visual RSI (14)">📉 RSI (14)</button>
+                      <button type="button" class="cp-layer-btn active" id="btnToggleStoch" title="Mostrar/Ocultar panel visual Estocástico (14,3,3)">📈 Estocástico (14,3,3)</button>
+                      <button type="button" class="cp-layer-btn active" id="btnToggleDelta" title="Mostrar/Ocultar panel visual Volumen Delta">📊 Volumen Delta</button>
+                    </div>
                   </div>
                 </div>
                 <span style="color:#334155;">|</span>
@@ -1082,6 +1110,9 @@
               <button class="cp-float-expand-btn" id="btnExpandChartFloat" title="Expandir o contraer gráfico a pantalla completa (ESC)">⛶ Pantalla Completa</button>
               <div id="cp_lw_chart"></div>
               <canvas id="cp_smc_canvas"></canvas>
+            </div>
+            <div class="cp-visual-panels" id="cpVisualPanels" title="Paneles visuales: RSI, Estocástico y Volumen Delta">
+              <canvas id="cp_ind_canvas"></canvas>
             </div>
           </div>
 
@@ -2161,6 +2192,7 @@
         overlay.height = h;
         overlay.style.width = w + "px";
         overlay.style.height = h + "px";
+        syncVisualPanelsSize();
         drawSmcOverlay();
       }
     }
@@ -2170,7 +2202,14 @@
     window.addEventListener("resize", syncCanvasSize);
     if (window.ResizeObserver) {
       new ResizeObserver(syncCanvasSize).observe(stage);
+      const vp = document.getElementById("cpVisualPanels");
+      if (vp) new ResizeObserver(() => requestAnimationFrame(drawSmcOverlay)).observe(vp);
     }
+    // Refrescar el contador de cierre de vela cada segundo
+    setInterval(() => {
+      if (document.hidden || !chartCandles.length || !tvChart) return;
+      requestAnimationFrame(drawSmcOverlay);
+    }, 1000);
     document.querySelectorAll('[data-tab="tab-radar"]').forEach(tabBtn => {
       tabBtn.addEventListener("click", () => {
         [30, 120, 300].forEach(ms => setTimeout(() => {
@@ -2730,6 +2769,19 @@
       }
     }
 
+    // 0b. Contador de tiempo restante de la vela (estilo TradingView)
+    if (window.MARO_CHART_INDICATORS) {
+      try {
+        window.MARO_CHART_INDICATORS.drawCountdown(ctx, {
+          width: W,
+          height: H,
+          rightEdge: chartRightEdge,
+          timeframe: currentTf,
+          nowMs: Date.now()
+        });
+      } catch (_) {}
+    }
+
     // 1. DIBUJAR ORDER BLOCKS (OB+ Alcistas y OB- Bajistas — SIN FVG)
     if (showOB && smcAnalysis.orderBlocks && smcAnalysis.orderBlocks.length) {
       smcAnalysis.orderBlocks.forEach(ob => {
@@ -2878,6 +2930,78 @@
         console.warn("No se pudo dibujar el panel Imbalance Detector:", err);
       }
     }
+
+    // 6. PANELES VISUALES: RSI · ESTOCÁSTICO · VOLUMEN DELTA
+    drawVisualPanels();
+  }
+
+  // =========================================================================
+  // PANELES VISUALES SINCRONIZADOS (RSI, ESTOCÁSTICO, VOLUMEN DELTA)
+  // =========================================================================
+  function syncVisualPanelsSize() {
+    const panel = document.getElementById("cpVisualPanels");
+    const canvas = document.getElementById("cp_ind_canvas");
+    if (!panel || !canvas) return;
+    const w = panel.clientWidth || 0;
+    const h = panel.clientHeight || 0;
+    if (w > 0 && h > 0 && (canvas.width !== w || canvas.height !== h)) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function drawVisualPanels() {
+    const panel = document.getElementById("cpVisualPanels");
+    const canvas = document.getElementById("cp_ind_canvas");
+    if (!panel || !canvas) return;
+    const showAny = showRSI || showStoch || showVolDelta;
+    panel.style.display = showAny ? "" : "none";
+    if (!showAny) return;
+    syncVisualPanelsSize();
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const mod = window.MARO_CHART_INDICATORS;
+    if (!mod || !chartIndAnalysis || !chartCandles.length || !tvChart || !canvas.width || !canvas.height) {
+      ctx.clearRect(0, 0, canvas.width || 0, canvas.height || 0);
+      return;
+    }
+    const ts = tvChart.timeScale();
+    const vr = ts.getVisibleLogicalRange();
+    const lastIdx = chartCandles.length - 1;
+    let spacing = 9;
+    const xLast = lastIdx >= 0 ? ts.timeToCoordinate(chartCandles[lastIdx].time) : null;
+    if (xLast !== null && xLast !== undefined && lastIdx >= 1) {
+      const xPrev = ts.timeToCoordinate(chartCandles[lastIdx - 1].time);
+      if (xPrev !== null && xPrev !== undefined && xLast > xPrev) spacing = xLast - xPrev;
+    } else if (vr && vr.to > vr.from) {
+      spacing = canvas.width / (vr.to - vr.from);
+    }
+    const xForIndex = (idx) => {
+      if (idx >= 0 && idx <= lastIdx) {
+        const x = ts.timeToCoordinate(chartCandles[idx].time);
+        if (x !== null && x !== undefined && isFinite(x)) return x;
+      }
+      if (xLast !== null && xLast !== undefined && isFinite(xLast)) {
+        return xLast + (idx - lastIdx) * spacing;
+      }
+      if (vr) return (idx - vr.from) * spacing;
+      return null;
+    };
+    try {
+      mod.drawAll(ctx, {
+        width: canvas.width,
+        height: canvas.height,
+        analysis: chartIndAnalysis,
+        candles: chartCandles,
+        show: { rsi: showRSI, stoch: showStoch, delta: showVolDelta },
+        rightEdge: canvas.width - 70,
+        xForIndex,
+        visibleFrom: vr ? Math.floor(vr.from) : null,
+        visibleTo: vr ? Math.ceil(vr.to) : null
+      });
+    } catch (err) {
+      console.warn("No se pudieron dibujar los paneles visuales:", err);
+    }
   }
 
   function getRadarSourceAssets() {
@@ -2960,6 +3084,7 @@
       getCandles: () => chartCandles,
       getActiveInst: () => getActiveInst(),
       getImbalance: () => imbAnalysis,
+      getVisualIndicators: () => chartIndAnalysis,
       getAssetKey: () => currentAssetKey,
       getCurrentTf: () => currentTf,
       selectAsset: (key) => selectAsset(key, false),
@@ -2989,6 +3114,15 @@
     } catch (err) {
       console.warn("No se pudo calcular Imbalance Detector:", err);
       imbAnalysis = null;
+    }
+    try {
+      const indCfg = getChartIndicatorsConfig();
+      chartIndAnalysis = indCfg && window.MARO_CHART_INDICATORS
+        ? window.MARO_CHART_INDICATORS.compute(cleanCandles, indCfg)
+        : null;
+    } catch (err) {
+      console.warn("No se pudieron calcular los paneles visuales:", err);
+      chartIndAnalysis = null;
     }
     {
       const centinela = marcadoresCentinela();
@@ -3877,6 +4011,9 @@
           const prevRange = tvChart ? tvChart.timeScale().getVisibleLogicalRange() : null;
           renderCandlesIntoChart(chartCandles, currentTf, true, prevRange);
         } else {
+          if (id === "btnToggleRSI" || id === "btnToggleStoch" || id === "btnToggleDelta") {
+            if (_syncCanvasSizeFn) _syncCanvasSizeFn();
+          }
           requestAnimationFrame(drawSmcOverlay);
         }
       });
@@ -3887,6 +4024,9 @@
 
     bindToggle("btnToggleEMA", () => showEMA, v => { showEMA = v; });
     bindToggle("btnToggleIMB", () => showIMB, v => { showIMB = v; });
+    bindToggle("btnToggleRSI", () => showRSI, v => { showRSI = v; });
+    bindToggle("btnToggleStoch", () => showStoch, v => { showStoch = v; });
+    bindToggle("btnToggleDelta", () => showVolDelta, v => { showVolDelta = v; });
 
     // 6. Botones rápidos de voz (dinámicos para el activo seleccionado)
     document.querySelectorAll("[data-cp-q]").forEach(btn => {
