@@ -15,6 +15,7 @@
   const DATA = window.STATIC_DASHBOARD_DATA || {};
   const ACCOUNT = DATA.account_pepperstone || {};
   const NOTES_KEY = "maro_bitacora_trade_notes_v1";
+  const NOTES_PENDING_KEY = NOTES_KEY + "_pending";
 
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -213,6 +214,34 @@
     }
   }
 
+  function loadPending() {
+    try {
+      const p = JSON.parse(localStorage.getItem(NOTES_PENDING_KEY) || "{}");
+      return p && typeof p === "object" ? p : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function savePending(p) {
+    try {
+      localStorage.setItem(NOTES_PENDING_KEY, JSON.stringify(p));
+    } catch (_) {}
+  }
+
+  async function postNote(key, clean) {
+    try {
+      const r = await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, note: clean }),
+      });
+      return Boolean(r && r.ok);
+    } catch (_) {
+      return false;
+    }
+  }
+
   const noteOf = (t) => state.notes["tk_" + t.ticket] || "";
 
   /* Estrategia: la del bot (viene en los datos) o la que escribe el trader. */
@@ -227,14 +256,13 @@
     try {
       localStorage.setItem(NOTES_KEY, JSON.stringify(state.notes));
     } catch (_) {}
-    try {
-      await fetch("/api/notes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, note: clean }),
-      });
-    } catch (_) {}
+    const ok = await postNote(key, clean);
+    const pending = loadPending();
+    if (ok) delete pending[key];
+    else pending[key] = clean;
+    savePending(pending);
     renderTable();
+    return ok;
   }
 
   async function syncNotes() {
@@ -242,10 +270,41 @@
       const r = await fetch("/api/notes", { cache: "no-store" });
       if (!r.ok) return;
       const d = await r.json();
-      if (d && d.success && d.notes) {
-        state.notes = Object.assign({}, d.notes, state.notes);
-        renderTable();
+      if (!d || !d.success || !d.notes) return;
+      const server = Object.assign({}, d.notes);
+      const pending = loadPending();
+
+      // 1) Reenvía cambios locales pendientes (hechos sin backend o con red caída).
+      for (const key of Object.keys(pending)) {
+        const clean = String(pending[key] || "").trim();
+        if (await postNote(key, clean)) {
+          if (clean) server[key] = clean;
+          else delete server[key];
+          delete pending[key];
+        }
       }
+
+      // 2) Recupera notas que existan solo en este navegador (p. ej. abiertas
+      //    en GitHub Pages sin /api/notes) y súbelas al almacén del servidor.
+      for (const key of Object.keys(state.notes)) {
+        const clean = String(state.notes[key] || "").trim();
+        if (!clean || Object.prototype.hasOwnProperty.call(server, key)) continue;
+        if (Object.prototype.hasOwnProperty.call(pending, key)) continue;
+        if (await postNote(key, clean)) server[key] = clean;
+      }
+
+      // 3) El servidor es la fuente compartida; lo pendiente local sigue visible.
+      state.notes = Object.assign({}, server);
+      for (const key of Object.keys(pending)) {
+        const clean = String(pending[key] || "").trim();
+        if (clean) state.notes[key] = clean;
+        else delete state.notes[key];
+      }
+      try {
+        localStorage.setItem(NOTES_KEY, JSON.stringify(state.notes));
+      } catch (_) {}
+      savePending(pending);
+      renderTable();
     } catch (_) {}
   }
 
@@ -257,14 +316,13 @@
     try {
       localStorage.setItem(NOTES_KEY, JSON.stringify(state.notes));
     } catch (_) {}
-    try {
-      await fetch("/api/notes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, note: clean }),
-      });
-    } catch (_) {}
+    const ok = await postNote(key, clean);
+    const pending = loadPending();
+    if (ok) delete pending[key];
+    else pending[key] = clean;
+    savePending(pending);
     renderTable();
+    return ok;
   }
 
   /* ================================================================== */
@@ -896,10 +954,12 @@
       "</div>";
 
     $("#dSave").onclick = async () => {
-      await saveNote(t.ticket, $("#dNote").value);
+      const ok = await saveNote(t.ticket, $("#dNote").value);
       const s = $("#dSaved");
+      s.textContent = ok ? "✓ guardado" : "⚠ guardado solo en este navegador";
+      s.style.color = ok ? "" : "#f59e0b";
       s.style.opacity = "1";
-      setTimeout(() => (s.style.opacity = "0"), 1400);
+      setTimeout(() => (s.style.opacity = "0"), ok ? 1400 : 3200);
     };
 
     $("#dNote").onkeydown = (e) => {
