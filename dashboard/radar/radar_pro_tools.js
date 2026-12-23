@@ -771,42 +771,26 @@
   function mountProUI() {
     const tvBox = document.querySelector(".cp-tv-box");
     const master = document.getElementById("gbpCopilotMaster");
-    const assetBar = document.querySelector(".cp-asset-selector");
-    if (!tvBox || !master || document.getElementById("proIndBar")) return false;
+    if (!tvBox || !master || document.getElementById("proMt5Panel")) return false;
 
     injectStyles();
 
-    // 1) Botón "Vista 3 Activos" en la barra de activos
-    if (assetBar && !document.getElementById("btnProMultiCharts")) {
-      const btn = document.createElement("button");
-      btn.id = "btnProMultiCharts";
-      btn.className = "cp-asset-btn";
-      btn.style.marginLeft = "auto";
-      btn.style.borderColor = "rgba(0,229,255,0.45)";
-      btn.innerHTML = "<span>📊</span><span>Ver 3 Activos en Vivo</span>";
-      btn.addEventListener("click", toggleMultiCharts);
-      assetBar.appendChild(btn);
-    }
-
-    // 2) Barra Multi-Indicadores justo arriba del canvas del gráfico
-    const stage = document.getElementById("cpChartStage");
-    if (stage) {
-      const bar = document.createElement("div");
-      bar.id = "proIndBar";
-      bar.className = "pro-ind-bar";
-      bar.innerHTML = `
-        <span style="color:#f5b301;font-weight:800;margin-right:4px;">📐 Indicadores:</span>
+    // 1) Indicadores técnicos y EMAs agrupados dentro del desplegable del toolbar
+    const indList = document.getElementById("cpProIndList");
+    if (indList) {
+      indList.innerHTML = `
         ${INDICATOR_DEFS.map(d => `
           <span class="pro-ind-chip ${activeIndicators.has(d.id) ? "active" : ""}" data-pro-ind="${d.id}">
             <span class="pro-ind-dot" style="background:${d.color};"></span>${d.label}
           </span>
         `).join("")}
-        <button type="button" class="pro-btn-sec" id="proIndAll" style="margin-left:auto;padding:3px 8px;">Todos</button>
-        <button type="button" class="pro-btn-sec" id="proIndClear" style="padding:3px 8px;">Limpiar</button>
+        <div class="cp-ind-menu-actions">
+          <button type="button" class="pro-btn-sec" id="proIndAll">Todos</button>
+          <button type="button" class="pro-btn-sec" id="proIndClear">Limpiar</button>
+        </div>
       `;
-      tvBox.insertBefore(bar, stage);
 
-      bar.querySelectorAll("[data-pro-ind]").forEach(chip => {
+      indList.querySelectorAll("[data-pro-ind]").forEach(chip => {
         chip.addEventListener("click", () => {
           const id = chip.getAttribute("data-pro-ind");
           if (activeIndicators.has(id)) activeIndicators.delete(id);
@@ -818,17 +802,21 @@
       });
       document.getElementById("proIndAll")?.addEventListener("click", () => {
         INDICATOR_DEFS.forEach(d => activeIndicators.add(d.id));
-        bar.querySelectorAll("[data-pro-ind]").forEach(c => c.classList.add("active"));
+        indList.querySelectorAll("[data-pro-ind]").forEach(c => c.classList.add("active"));
         saveIndicators();
         renderIndicatorsOnChart();
       });
       document.getElementById("proIndClear")?.addEventListener("click", () => {
         activeIndicators.clear();
-        bar.querySelectorAll("[data-pro-ind]").forEach(c => c.classList.remove("active"));
+        indList.querySelectorAll("[data-pro-ind]").forEach(c => c.classList.remove("active"));
         saveIndicators();
         renderIndicatorsOnChart();
       });
+    }
 
+    // 2) Osciladores en vivo debajo del gráfico
+    const stage = document.getElementById("cpChartStage");
+    if (stage) {
       // Barra de osciladores en vivo debajo del gráfico
       const osc = document.createElement("div");
       osc.className = "pro-osc-strip";
@@ -842,50 +830,7 @@
       tvBox.appendChild(osc);
     }
 
-    // 3) Panel Multi-Activo (3 gráficos en simultáneo)
-    const multiPanel = document.createElement("div");
-    multiPanel.id = "proMultiChartsPanel";
-    multiPanel.className = "pro-multi-panel";
-    multiPanel.style.display = "none";
-    multiPanel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <strong style="color:#00e5ff;font-size:13px;">📊 Vista Simultánea — Los 3 Activos del Radar (clic en un gráfico para enfocarlo)</strong>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <select id="proMultiTf" style="background:#070b12;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:4px 8px;font-size:11px;">
-            <option value="M1" selected>M1 (1 min)</option>
-            <option value="M5">M5 (5 min)</option>
-            <option value="M15">M15 (15 min)</option>
-            <option value="H1">H1 (1 hora)</option>
-          </select>
-          <button type="button" class="pro-btn-sec" id="proMultiRefreshBtn">↻ Actualizar</button>
-          <span id="proMultiSyncTime" style="font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace;"></span>
-        </div>
-      </div>
-      <div class="pro-multi-grid">
-        ${ASSETS_LIST.map(a => `
-          <div class="pro-mini-card" data-focus-asset="${a.key}">
-            <div class="pro-mini-head">
-              <span>${a.icon} ${a.key}</span>
-              <span id="proMiniPx_${a.oanda}" style="color:#00e676;font-family:'JetBrains Mono',monospace;">--</span>
-            </div>
-            <div id="proMiniChart_${a.oanda}" style="width:100%;height:210px;"></div>
-          </div>
-        `).join("")}
-      </div>
-    `;
-    master.appendChild(multiPanel);
-
-    document.getElementById("proMultiTf")?.addEventListener("change", refreshMultiCharts);
-    document.getElementById("proMultiRefreshBtn")?.addEventListener("click", refreshMultiCharts);
-    multiPanel.querySelectorAll("[data-focus-asset]").forEach(card => {
-      card.addEventListener("click", () => {
-        const key = card.getAttribute("data-focus-asset");
-        if (window.MARO_RADAR_CHART) window.MARO_RADAR_CHART.selectAsset(key);
-        document.getElementById("cpChartStage")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
-    });
-
-    // 4) Panel de Operación MT5 Directa
+    // 3) Panel de Operación MT5 Directa
     const mt5Panel = document.createElement("div");
     mt5Panel.id = "proMt5Panel";
     mt5Panel.className = "pro-mt5-panel";

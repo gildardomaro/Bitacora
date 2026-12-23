@@ -357,6 +357,88 @@
       color: #00f0ff;
       box-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
     }
+    .cp-select {
+      background: rgba(7, 10, 18, 0.94);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: #e2e8f0;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    .cp-select:hover, .cp-select:focus {
+      border-color: #00f0ff;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.18);
+    }
+    .cp-select option { background: #0b1220; color: #e2e8f0; }
+    .cp-select.cp-toolbar-select { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+    .cp-ind-dropdown { position: relative; display: inline-block; }
+    .cp-ind-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 250px;
+      max-height: min(75vh, 560px);
+      overflow-y: auto;
+      background: rgba(8, 12, 20, 0.98);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      z-index: 200;
+    }
+    .cp-ind-dropdown.open .cp-ind-menu { display: block; }
+    .cp-ind-dropdown.open #cpIndicatorsBtn {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: #00f0ff;
+      color: #00f0ff;
+    }
+    .cp-ind-group-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #8e9bb0;
+      margin: 6px 0 5px;
+      letter-spacing: 0.5px;
+      font-weight: 700;
+    }
+    .cp-ind-menu-list { display: flex; flex-direction: column; gap: 5px; }
+    .cp-ind-menu .cp-layer-btn,
+    .cp-ind-menu .pro-ind-chip {
+      width: 100%;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      text-align: left;
+      padding: 6px 9px;
+      border-radius: 6px;
+    }
+    .cp-ind-menu .cp-layer-btn.active { border-color: rgba(0, 230, 118, 0.5); }
+    .cp-ind-menu-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .cp-ind-menu-actions .pro-btn-sec { flex: 1; padding: 4px 8px; }
+    .cp-trend-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 7px 14px;
+      background: rgba(10, 15, 26, 0.9);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      color: #cbd5e1;
+    }
+    .cp-trend-bar-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 700; }
+    .cp-trend-bar .cp-tf-row { margin-top: 0; gap: 5px; }
+    .cp-trend-bar .cp-tf-badge { flex: none; min-width: 46px; padding: 3px 9px; }
+    .cp-trend-bar-meta { margin-left: auto; font-size: 10px; color: #94a3b8; }
     .copilot-pills {
       display: flex;
       align-items: center;
@@ -383,7 +465,7 @@
     }
     .cp-strip {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 12px;
       margin-bottom: 16px;
     }
@@ -462,6 +544,8 @@
       min-height: 550px;
     }
     .cp-tv-head {
+      position: relative;
+      z-index: 30;
       padding: 9px 14px;
       background: rgba(15, 22, 36, 0.9);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -617,6 +701,13 @@
     .copilot-master-panel.cp-expanded .cp-asset-btn {
       padding: 5px 12px;
       font-size: 12px;
+    }
+    .copilot-master-panel.cp-expanded .cp-select {
+      padding: 4px 10px;
+      font-size: 11px;
+    }
+    .copilot-master-panel.cp-expanded .cp-trend-bar {
+      padding: 5px 14px;
     }
     .copilot-master-panel.cp-expanded .cp-strip {
       display: none;
@@ -871,18 +962,14 @@
           </div>
         </div>
 
-        <!-- SELECTOR INTERACTIVO DE ACTIVO (GBP/USD, XAU/USD ORO, AUD/USD) -->
+        <!-- SELECTOR DESPLEGABLE DE ACTIVO (GBP/USD, XAU/USD ORO, AUD/USD) -->
         <div class="cp-asset-selector">
-          <span class="cp-asset-selector-label">🎯 Seleccionar Activo para Gráfico e IA:</span>
-          <button class="cp-asset-btn active" data-cp-asset="GBP/USD">
-            <span>💷</span><span>GBP/USD (Libra / Dólar)</span>
-          </button>
-          <button class="cp-asset-btn" data-cp-asset="XAU/USD">
-            <span>🥇</span><span>XAU/USD (Oro / Gold)</span>
-          </button>
-          <button class="cp-asset-btn" data-cp-asset="AUD/USD">
-            <span>🦘</span><span>AUD/USD (Dólar Australiano)</span>
-          </button>
+          <span class="cp-asset-selector-label">🎯 Activo para Gráfico e IA:</span>
+          <select id="cpAssetSelect" class="cp-select" title="Seleccionar activo para gráfico e IA">
+            <option value="GBP/USD" data-cp-asset="GBP/USD" selected>💷 GBP/USD (Libra / Dólar)</option>
+            <option value="XAU/USD" data-cp-asset="XAU/USD">🥇 XAU/USD (Oro / Gold)</option>
+            <option value="AUD/USD" data-cp-asset="AUD/USD">🦘 AUD/USD (Dólar Australiano)</option>
+          </select>
         </div>
 
         <!-- CINTA DE 4 PILARES DEL ACTIVO SELECCIONADO -->
@@ -927,21 +1014,6 @@
             <div style="font-size:11px; color:#94a3b8; margin-top:5px;" id="cpZoneTxt">Zona SMC: --</div>
           </div>
 
-          <!-- 4. TENDENCIA H4 HASTA M5 -->
-          <div class="cp-metric-card">
-            <div class="cp-metric-head">
-              <span>4. Tendencia H4 hasta M5</span>
-              <span style="color:#00ff88;" id="cpTfSummary">MULTITEMPORAL</span>
-            </div>
-            <div class="cp-tf-row">
-              <div class="cp-tf-badge bull" id="cpTfH4">H4 🟢</div>
-              <div class="cp-tf-badge bull" id="cpTfH1">H1 🟢</div>
-              <div class="cp-tf-badge bull" id="cpTfM30">M30 🟢</div>
-              <div class="cp-tf-badge bull" id="cpTfM15">M15 🟢</div>
-              <div class="cp-tf-badge bull" id="cpTfM5">M5 🟢</div>
-            </div>
-            <div style="font-size:10px; color:#94a3b8; margin-top:5px;" id="cpH1EqTxt">Rango H1: --</div>
-          </div>
         </div>
 
         <!-- COCKPIT: GRÁFICO TRADINGVIEW SMC (OB + BSL + SSL, SIN FVG) + ORBE DE VOZ FEMENINA -->
@@ -953,27 +1025,50 @@
                 <span style="font-size:11px; color:#00e676; font-family:'JetBrains Mono';" id="cpChartStatus">(OB + BSL + SSL Activos)</span>
               </div>
               <div class="cp-tv-toolbar">
-                <!-- Selector Temporalidad -->
-                <button class="cp-tf-btn" data-cp-tf="M1">M1</button>
-                <button class="cp-tf-btn" data-cp-tf="M5">M5</button>
-                <button class="cp-tf-btn active" data-cp-tf="M15">M15</button>
-                <button class="cp-tf-btn" data-cp-tf="M30">M30</button>
-                <button class="cp-tf-btn" data-cp-tf="H1">H1</button>
-                <button class="cp-tf-btn" data-cp-tf="H4">H4</button>
+                <!-- Selector Temporalidad (Combo Box) -->
+                <select id="cpTfSelect" class="cp-select cp-toolbar-select" title="Temporalidad del gráfico">
+                  <option value="M1">⏱️ M1</option>
+                  <option value="M5">⏱️ M5</option>
+                  <option value="M15" selected>⏱️ M15</option>
+                  <option value="M30">⏱️ M30</option>
+                  <option value="H1">⏱️ H1</option>
+                  <option value="H4">⏱️ H4</option>
+                </select>
+                <!-- Todos los indicadores y EMAs agrupados en un desplegable -->
+                <div class="cp-ind-dropdown" id="cpIndicatorsDropdown">
+                  <button type="button" class="cp-layer-btn" id="cpIndicatorsBtn" title="Mostrar/Ocultar indicadores, capas SMC y EMAs">📐 Indicadores ▾</button>
+                  <div class="cp-ind-menu" id="cpIndicatorsMenu">
+                    <div class="cp-ind-group-title">Capas SMC</div>
+                    <div class="cp-ind-menu-list">
+                      <button type="button" class="cp-layer-btn active" id="btnToggleOB" title="Mostrar/Ocultar Order Blocks">📦 OB — Order Blocks</button>
+                      <button type="button" class="cp-layer-btn active" id="btnToggleLiq" title="Mostrar/Ocultar Liquidez BSL y SSL">💧 BSL/SSL — Liquidez</button>
+                      <button type="button" class="cp-layer-btn active" id="btnToggleEQ" title="Mostrar/Ocultar 50% Equilibrium SMC">⚖️ 50% EQ — Equilibrium</button>
+                      <button type="button" class="cp-layer-btn active" id="btnToggleEMA" title="Mostrar/Ocultar EMAs 12/26">📈 EMAs 12/26</button>
+                      <button type="button" class="cp-layer-btn active" id="btnToggleIMB" title="Mostrar/Ocultar Imbalance Detector (FVG / OG / VI) y su panel de frecuencias">▦ IMB — FVG / OG / VI</button>
+                    </div>
+                    <div class="cp-ind-group-title">Indicadores Técnicos y EMAs</div>
+                    <div class="cp-ind-menu-list" id="cpProIndList"></div>
+                  </div>
+                </div>
                 <span style="color:#334155;">|</span>
-                <!-- Capas Gráficas SMC (SIN FVG) -->
-                <button class="cp-layer-btn active" id="btnToggleOB" title="Mostrar/Ocultar Order Blocks">📦 OB</button>
-                <button class="cp-layer-btn active" id="btnToggleLiq" title="Mostrar/Ocultar Liquidez BSL y SSL">💧 BSL/SSL</button>
-                <button class="cp-layer-btn active" id="btnToggleEQ" title="Mostrar/Ocultar 50% Equilibrium SMC">⚖️ 50% EQ</button>
-                <button class="cp-layer-btn active" id="btnToggleEMA" title="Mostrar/Ocultar EMAs 12/26">📈 EMAs</button>
-                <button class="cp-layer-btn active" id="btnToggleIMB" title="Mostrar/Ocultar Imbalance Detector (FVG / OG / VI) y su panel de frecuencias">▦ IMB</button>
-                <span style="color:#334155;">|</span>
-                <!-- Historial, Telegram & Pantalla Expandida -->
+                <!-- Historial & Pantalla Expandida -->
                 <button class="cp-action-btn" id="btnLoadMoreHistory" title="Cargar +300 velas más atrás en el historial">⏮ +Historial</button>
                 <button class="cp-action-btn" id="btnScrollLatest" title="Volver a la vela actual en vivo">⏭ Hoy</button>
-                <button class="cp-action-btn tg-send-btn" id="btnSendTelegram" title="Enviar señal SMC completa y captura del gráfico a Telegram">📨 Telegram</button>
                 <button class="cp-action-btn expand-btn-highlight" id="btnExpandChart" title="Expandir gráfico a pantalla completa manteniendo visible la IA">⛶ Pantalla Completa</button>
               </div>
+            </div>
+
+            <!-- Tendencias H4→M5 junto al gráfico (visible también en pantalla completa) -->
+            <div class="cp-trend-bar" id="cpTrendBar">
+              <span class="cp-trend-bar-label">📊 Tendencia H4 → M5 <span style="color:#00ff88;" id="cpTfSummary">MULTITEMPORAL</span></span>
+              <div class="cp-tf-row">
+                <div class="cp-tf-badge bull" id="cpTfH4">H4 🟢</div>
+                <div class="cp-tf-badge bull" id="cpTfH1">H1 🟢</div>
+                <div class="cp-tf-badge bull" id="cpTfM30">M30 🟢</div>
+                <div class="cp-tf-badge bull" id="cpTfM15">M15 🟢</div>
+                <div class="cp-tf-badge bull" id="cpTfM5">M5 🟢</div>
+              </div>
+              <span class="cp-trend-bar-meta" id="cpH1EqTxt">Rango H1: --</span>
             </div>
 
             <div class="cp-chart-stage" id="cpChartStage">
@@ -1013,10 +1108,9 @@
     currentAssetKey = targetKey;
     const inst = getActiveInst();
 
-    // Actualizar botones del selector
-    document.querySelectorAll("[data-cp-asset]").forEach(btn => {
-      btn.classList.toggle("active", btn.getAttribute("data-cp-asset") === currentAssetKey);
-    });
+    // Actualizar combo box del selector de activo
+    const assetSelect = document.getElementById("cpAssetSelect");
+    if (assetSelect) assetSelect.value = currentAssetKey;
 
     // Actualizar títulos dinámicos
     const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -3675,13 +3769,30 @@
       if (!chartCandles.length) loadChartCandles(currentTf, false);
     });
 
-    // 1. Selector de Activo en el Copilot (GBP/USD, XAU/USD, AUD/USD)
-    document.querySelectorAll("[data-cp-asset]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const target = btn.getAttribute("data-cp-asset");
-        selectActiveAsset(target, false);
+    // 1. Selector desplegable de Activo en el Copilot (GBP/USD, XAU/USD, AUD/USD)
+    const assetSelect = document.getElementById("cpAssetSelect");
+    if (assetSelect) {
+      assetSelect.value = currentAssetKey;
+      assetSelect.addEventListener("change", () => {
+        selectActiveAsset(assetSelect.value, false);
       });
-    });
+    }
+
+    // 1b. Desplegable de todos los indicadores y EMAs
+    const indDropdown = document.getElementById("cpIndicatorsDropdown");
+    const indBtn = document.getElementById("cpIndicatorsBtn");
+    if (indDropdown && indBtn) {
+      indBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        indDropdown.classList.toggle("open");
+      });
+      document.addEventListener("click", (e) => {
+        if (!indDropdown.contains(e.target)) indDropdown.classList.remove("open");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") indDropdown.classList.remove("open");
+      });
+    }
 
     // 2. Sincronizar con los botones de filtro del Radar ([data-radar-filter])
     document.querySelectorAll("[data-radar-filter]").forEach(btn => {
@@ -3707,12 +3818,14 @@
       }
     });
 
-    // 4. Botones de Temporalidad del Gráfico SMC
-    document.querySelectorAll("[data-cp-tf]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-cp-tf]").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentTf = btn.getAttribute("data-cp-tf");
+    // 4. Combo Box de Temporalidad del Gráfico SMC
+    const tfSelect = document.getElementById("cpTfSelect");
+    if (tfSelect) {
+      tfSelect.value = currentTf;
+      tfSelect.addEventListener("change", () => {
+        const nextTf = tfSelect.value;
+        if (!nextTf || nextTf === currentTf) return;
+        currentTf = nextTf;
         chartCandles = [];
         hasMoreHistory = true;
         isLoadingOlder = false;
@@ -3720,7 +3833,7 @@
         if (btnHist) { btnHist.disabled = false; btnHist.textContent = "⏮ +Historial"; }
         loadChartCandles(currentTf, false);
       });
-    });
+    }
 
     // 4b. Botones de Historial Profundo y Pantalla Expandida
     const btnHist = document.getElementById("btnLoadMoreHistory");
