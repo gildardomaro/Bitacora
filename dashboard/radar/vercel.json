@@ -24,7 +24,7 @@
   ],
   "headers": [
     {
-      "source": "/(.*)(static_data\\.js|radar_data_cache\\.json|radar_agents\\.js|radar_pro_tools\\.js|radar_ai_copilot\\.js|radar_autotrade\\.js|tema-bitacora\\.css|rediseno\\.js|index\\.html)",
+      "source": "/(.*)(static_data\\.js|radar_data_cache\\.json|radar_agents\\.js|radar_pro_tools\\.js|radar_ai_copilot\\.js|imbalance_detector\\.js|radar_autotrade\\.js|tema-bitacora\\.css|rediseno\\.js|index\\.html)",
       "headers": [
         {
           "key": "Cache-Control",

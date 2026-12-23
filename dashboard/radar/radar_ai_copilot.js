@@ -230,10 +230,12 @@
   }
 
   let smcAnalysis = { orderBlocks: [], bslSwing: null, sslSwing: null, eqMid: null, markers: [] };
+  let imbAnalysis = null;
   let showOB = true;
   let showLiq = true;
   let showEQ = true;
   let showEMA = true;
+  let showIMB = true;
   let isChartExpanded = false;
   let isLoadingOlder = false;
   let hasMoreHistory = true;
@@ -242,6 +244,11 @@
 
   function getActiveInst() {
     return INSTRUMENTS[currentAssetKey] || INSTRUMENTS["GBP/USD"];
+  }
+
+  function getImbalanceConfig() {
+    if (!window.MARO_IMBALANCE) return null;
+    return window.MARO_IMBALANCE.mergeConfig(window.MARO_IMB_CONFIG || {});
   }
 
   // Sanitizador estricto: elimina cualquier mención del nombre del usuario o de OANDA
@@ -959,6 +966,7 @@
                 <button class="cp-layer-btn active" id="btnToggleLiq" title="Mostrar/Ocultar Liquidez BSL y SSL">💧 BSL/SSL</button>
                 <button class="cp-layer-btn active" id="btnToggleEQ" title="Mostrar/Ocultar 50% Equilibrium SMC">⚖️ 50% EQ</button>
                 <button class="cp-layer-btn active" id="btnToggleEMA" title="Mostrar/Ocultar EMAs 12/26">📈 EMAs</button>
+                <button class="cp-layer-btn active" id="btnToggleIMB" title="Mostrar/Ocultar Imbalance Detector (FVG / OG / VI) y su panel de frecuencias">▦ IMB</button>
                 <span style="color:#334155;">|</span>
                 <!-- Historial, Telegram & Pantalla Expandida -->
                 <button class="cp-action-btn" id="btnLoadMoreHistory" title="Cargar +300 velas más atrás en el historial">⏮ +Historial</button>
@@ -974,6 +982,7 @@
                 <div class="cp-leg-pill"><span style="width:10px;height:10px;background:rgba(255,23,68,0.35);border:1px solid #FF1744;display:inline-block;"></span><span>OB- Bajista (Oferta)</span></div>
                 <div class="cp-leg-pill"><span style="color:#FFD700;">---</span><span>BSL / SSL Estructura</span></div>
                 <div class="cp-leg-pill"><span style="color:#00E5FF;">━━</span><span>Piscinas Liquidez (BSL/SSL)</span></div>
+                <div class="cp-leg-pill" id="cpLegIMB"><span style="width:10px;height:10px;background:rgba(33,87,243,0.45);border:1px solid #2157f3;display:inline-block;"></span><span style="width:10px;height:10px;background:rgba(255,17,0,0.45);border:1px solid #ff1100;display:inline-block;"></span><span>FVG / OG / VI (Imbalance)</span></div>
               </div>
               <button class="cp-float-expand-btn" id="btnExpandChartFloat" title="Expandir o contraer gráfico a pantalla completa (ESC)">⛶ Pantalla Completa</button>
               <div id="cp_lw_chart"></div>
@@ -2578,6 +2587,55 @@
     const chartRightEdge = W - 70;
     const ts = tvChart.timeScale();
 
+    // 0. IMBALANCE DETECTOR (FVG / OG / VI) como capa de fondo
+    let imbParams = null;
+    const imbCfg = showIMB ? getImbalanceConfig() : null;
+    if (showIMB && imbAnalysis && imbCfg && window.MARO_IMBALANCE) {
+      const vr = ts.getVisibleLogicalRange();
+      const lastIdx = chartCandles.length - 1;
+      let spacing = 9;
+      if (lastIdx >= 0) {
+        const xLastSpacing = ts.timeToCoordinate(chartCandles[lastIdx].time);
+        if (xLastSpacing !== null && xLastSpacing !== undefined && lastIdx >= 1) {
+          const xPrev = ts.timeToCoordinate(chartCandles[lastIdx - 1].time);
+          if (xPrev !== null && xPrev !== undefined && xLastSpacing > xPrev) {
+            spacing = xLastSpacing - xPrev;
+          }
+        } else if (vr && vr.to > vr.from) {
+          spacing = chartRightEdge / (vr.to - vr.from);
+        }
+      }
+      const xForIndex = (idx) => {
+        if (idx >= 0 && idx <= lastIdx) {
+          const x = ts.timeToCoordinate(chartCandles[idx].time);
+          if (x !== null && x !== undefined && isFinite(x)) return x;
+        }
+        const xLast = lastIdx >= 0 ? ts.timeToCoordinate(chartCandles[lastIdx].time) : null;
+        if (xLast !== null && xLast !== undefined && isFinite(xLast)) {
+          return xLast + (idx - lastIdx) * spacing;
+        }
+        if (vr) return (idx - vr.from) * spacing;
+        return null;
+      };
+      imbParams = {
+        candles: chartCandles,
+        analysis: imbAnalysis,
+        config: imbCfg,
+        width: W,
+        height: H,
+        rightEdge: chartRightEdge,
+        priceToY: (p) => candleSeries.priceToCoordinate(p),
+        xForIndex,
+        visibleFrom: vr ? Math.floor(vr.from) : null,
+        visibleTo: vr ? Math.ceil(vr.to) : null
+      };
+      try {
+        window.MARO_IMBALANCE.drawZones(ctx, imbParams);
+      } catch (err) {
+        console.warn("No se pudo dibujar Imbalance Detector:", err);
+      }
+    }
+
     // 1. DIBUJAR ORDER BLOCKS (OB+ Alcistas y OB- Bajistas — SIN FVG)
     if (showOB && smcAnalysis.orderBlocks && smcAnalysis.orderBlocks.length) {
       smcAnalysis.orderBlocks.forEach(ob => {
@@ -2717,6 +2775,15 @@
     }
     // 4. POSICIONES ABIERTAS (estilo MT5)
     dibujarPosiciones(ctx, H, chartRightEdge);
+
+    // 5. DASHBOARD IMBALANCE DETECTOR (frecuencia y % de llenado)
+    if (imbParams) {
+      try {
+        window.MARO_IMBALANCE.drawDashboard(ctx, imbParams);
+      } catch (err) {
+        console.warn("No se pudo dibujar el panel Imbalance Detector:", err);
+      }
+    }
   }
 
   function getRadarSourceAssets() {
@@ -2798,6 +2865,7 @@
       getCandleSeries: () => candleSeries,
       getCandles: () => chartCandles,
       getActiveInst: () => getActiveInst(),
+      getImbalance: () => imbAnalysis,
       getAssetKey: () => currentAssetKey,
       getCurrentTf: () => currentTf,
       selectAsset: (key) => selectAsset(key, false),
@@ -2821,6 +2889,13 @@
     emaSlowSeries.setData(showEMA ? ema26 : []);
 
     smcAnalysis = computeSmcZones(cleanCandles);
+    try {
+      const imbCfg = getImbalanceConfig();
+      imbAnalysis = imbCfg && window.MARO_IMBALANCE ? window.MARO_IMBALANCE.compute(cleanCandles, imbCfg) : null;
+    } catch (err) {
+      console.warn("No se pudo calcular Imbalance Detector:", err);
+      imbAnalysis = null;
+    }
     {
       const centinela = marcadoresCentinela();
       const emas = showEMA && smcAnalysis.markers ? smcAnalysis.markers : [];
@@ -2866,7 +2941,10 @@
         statusEl.textContent = `⚠ Velas en vivo: Yahoo Finance (alternativa; OANDA sin autorización) · ${inst.shortTitle} ${tf}`;
         statusEl.style.color = "#ffca28";
       } else {
-        statusEl.textContent = `(${inst.shortTitle} ${tf} • ${cleanCandles.length} velas • ${smcAnalysis.orderBlocks.length} OB + BSL/SSL)`;
+        const imbTxt = (showIMB && imbAnalysis)
+          ? ` • IMB: ${imbAnalysis.zones.fvg.length} FVG / ${imbAnalysis.zones.og.length} OG / ${imbAnalysis.zones.vi.length} VI`
+          : "";
+        statusEl.textContent = `(${inst.shortTitle} ${tf} • ${cleanCandles.length} velas • ${smcAnalysis.orderBlocks.length} OB + BSL/SSL${imbTxt})`;
         statusEl.style.color = "";
       }
     }
@@ -3682,7 +3760,7 @@
       btn.addEventListener("click", () => {
         setter(!getter());
         btn.classList.toggle("active", getter());
-        if (id === "btnToggleEMA" && chartCandles.length) {
+        if ((id === "btnToggleEMA" || id === "btnToggleIMB") && chartCandles.length) {
           const prevRange = tvChart ? tvChart.timeScale().getVisibleLogicalRange() : null;
           renderCandlesIntoChart(chartCandles, currentTf, true, prevRange);
         } else {
@@ -3695,6 +3773,7 @@
     bindToggle("btnToggleEQ",  () => showEQ,  v => { showEQ = v; });
 
     bindToggle("btnToggleEMA", () => showEMA, v => { showEMA = v; });
+    bindToggle("btnToggleIMB", () => showIMB, v => { showIMB = v; });
 
     // 6. Botones rápidos de voz (dinámicos para el activo seleccionado)
     document.querySelectorAll("[data-cp-q]").forEach(btn => {
