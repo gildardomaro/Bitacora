@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-24T23:27:36.285436Z",
-  "last_sync": "2026-12-24 16:27:36",
+  "timestamp": "2026-12-24T23:42:53.131408Z",
+  "last_sync": "2026-12-24 16:42:53",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -9,9 +9,9 @@
       "display": "GBP/USD",
       "icon": "💷",
       "price": 1.27908,
-      "bid": 1.27832,
-      "ask": 1.27984,
-      "spread_pips": 15.2,
+      "bid": 0.0,
+      "ask": 0.0,
+      "spread_pips": 0.0,
       "bias": "NEUTRAL",
       "bias_desc": "MERCADO EN RANGO / NEUTRAL",
       "prob_buy": 48,
