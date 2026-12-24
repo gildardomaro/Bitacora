@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-24T22:57:37.432424Z",
-  "last_sync": "2026-12-24 15:57:37",
+  "timestamp": "2026-12-24T23:12:36.296724Z",
+  "last_sync": "2026-12-24 16:12:36",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -9541,7 +9541,7 @@
           },
           {
             "price": 0.6535,
-            "density_pct": 0.35,
+            "density_pct": 0.34,
             "dist_pips": 19.7,
             "label": "Buy Stops / BSL"
           }
@@ -9561,7 +9561,7 @@
           },
           {
             "price": 0.6495,
-            "density_pct": 0.32,
+            "density_pct": 0.31,
             "dist_pips": 20.3,
             "label": "Sell Stops / SSL"
           }
@@ -14254,14 +14254,6 @@
     }
   ],
   "calendar": [
-    {
-      "title": "Bank Holiday",
-      "currency": "AUD",
-      "impact": "Holiday",
-      "datetime_raw": "2026-12-24T16:00:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
     {
       "title": "French Bank Holiday",
       "currency": "EUR",
