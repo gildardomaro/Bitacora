@@ -499,8 +499,10 @@
     const padX = 8;
     const h = 22;
     const w = tw + padX * 2;
-    const x = Math.max(4, rightEdge - w - 8);
-    const y = 8;
+    // Esquina inferior izquierda del gráfico (sobre la zona del eje de tiempo),
+    // para no chocar con la leyenda SMC (arriba) ni con el panel Imbalance (abajo derecha).
+    const x = 10;
+    const y = Math.max(8, (params.height || 500) - h - 30);
     roundedRect(ctx, x, y, w, h, 6);
     ctx.fillStyle = "rgba(7, 10, 18, 0.88)";
     ctx.fill();
