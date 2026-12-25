@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-25T12:27:34.935648Z",
-  "last_sync": "2026-12-25 05:27:34",
+  "timestamp": "2026-12-25T12:42:36.710411Z",
+  "last_sync": "2026-12-25 05:42:36",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -24,8 +24,8 @@
         "summary": "Minoristas 59.5% Comprados vs 40.5% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
       },
       "order_book": {
-        "order_long_pct": 49.3,
-        "order_short_pct": 50.7,
+        "order_long_pct": 49.2,
+        "order_short_pct": 50.8,
         "top_bsl": [
           {
             "price": 1.2825,
