@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-25T09:57:46.585942Z",
-  "last_sync": "2026-12-25 02:57:46",
+  "timestamp": "2026-12-25T10:12:46.962987Z",
+  "last_sync": "2026-12-25 03:12:46",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -14254,14 +14254,6 @@
     }
   ],
   "calendar": [
-    {
-      "title": "Bank Holiday",
-      "currency": "GBP",
-      "impact": "Holiday",
-      "datetime_raw": "2026-12-25T03:00:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
     {
       "title": "Bank Holiday",
       "currency": "USD",
