@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-25T08:57:47.723876Z",
-  "last_sync": "2026-12-25 01:57:47",
+  "timestamp": "2026-12-25T09:12:36.693657Z",
+  "last_sync": "2026-12-25 02:12:36",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -14254,30 +14254,6 @@
     }
   ],
   "calendar": [
-    {
-      "title": "French Bank Holiday",
-      "currency": "EUR",
-      "impact": "Holiday",
-      "datetime_raw": "2026-12-25T02:01:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
-    {
-      "title": "German Bank Holiday",
-      "currency": "EUR",
-      "impact": "Holiday",
-      "datetime_raw": "2026-12-25T02:02:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
-    {
-      "title": "Italian Bank Holiday",
-      "currency": "EUR",
-      "impact": "Holiday",
-      "datetime_raw": "2026-12-25T02:03:00-05:00",
-      "forecast": "-",
-      "previous": "-"
-    },
     {
       "title": "Bank Holiday",
       "currency": "GBP",
