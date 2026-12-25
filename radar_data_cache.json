@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-25T00:12:48.543824Z",
-  "last_sync": "2026-12-24 17:12:48",
+  "timestamp": "2026-12-25T00:27:36.933850Z",
+  "last_sync": "2026-12-24 17:27:36",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -24,8 +24,8 @@
         "summary": "Minoristas 59.5% Comprados vs 40.5% Vendidos. Contrarian Smart Money favorece equilibrio de flujo."
       },
       "order_book": {
-        "order_long_pct": 49.4,
-        "order_short_pct": 50.6,
+        "order_long_pct": 49.5,
+        "order_short_pct": 50.5,
         "top_bsl": [
           {
             "price": 1.2825,
@@ -9514,8 +9514,8 @@
       "spread_pips": 5.9,
       "bias": "BEARISH",
       "bias_desc": "SESGO INSTITUCIONAL VENTA",
-      "prob_buy": 37,
-      "prob_sell": 63,
+      "prob_buy": 40,
+      "prob_sell": 60,
       "retail_sentiment": {
         "long_pct": 64.1,
         "short_pct": 35.9,
@@ -9524,8 +9524,8 @@
         "summary": "Minoristas 64.1% Comprados vs 35.9% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
       },
       "order_book": {
-        "order_long_pct": 44.9,
-        "order_short_pct": 55.1,
+        "order_long_pct": 45.1,
+        "order_short_pct": 54.9,
         "top_bsl": [
           {
             "price": 0.654,
@@ -9541,7 +9541,7 @@
           },
           {
             "price": 0.6535,
-            "density_pct": 0.34,
+            "density_pct": 0.35,
             "dist_pips": 19.7,
             "label": "Buy Stops / BSL"
           }
@@ -9549,7 +9549,7 @@
         "top_ssl": [
           {
             "price": 0.6505,
-            "density_pct": 0.52,
+            "density_pct": 0.51,
             "dist_pips": 10.3,
             "label": "Sell Stops / SSL"
           },
