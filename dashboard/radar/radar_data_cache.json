@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-26T22:27:50.450985Z",
-  "last_sync": "2026-12-26 15:27:50",
+  "timestamp": "2026-12-26T22:42:49.488295Z",
+  "last_sync": "2026-12-26 15:42:49",
   "assets": [
     {
       "symbol": "GBP/USD",
@@ -9524,8 +9524,8 @@
         "summary": "Minoristas 64.1% Comprados vs 35.9% Vendidos. Contrarian Smart Money favorece VENTA por exceso de compradores atrapados."
       },
       "order_book": {
-        "order_long_pct": 45.2,
-        "order_short_pct": 54.8,
+        "order_long_pct": 45.1,
+        "order_short_pct": 54.9,
         "top_bsl": [
           {
             "price": 0.654,
