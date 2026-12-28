@@ -802,7 +802,7 @@
     const strats = [...byStrat.entries()]
       .map(([k, v]) => ({ k, ...v }))
       .sort((a, b) => Math.abs(b.p) - Math.abs(a.p))
-      .slice(0, 4);
+      .slice(0, 8);
     const dows = [...byDow.entries()].sort((a, b) => b[1] - a[1]);
 
     const maxS = Math.max(1, ...strats.map((s) => Math.abs(s.p)));
