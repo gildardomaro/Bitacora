@@ -1863,6 +1863,8 @@
 
       @keyframes cpfIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
       @keyframes cpfBlink { 0%,100%{opacity:.25;transform:translateY(0)} 50%{opacity:1;transform:translateY(-2px)} }
+      body.cp-chart-expanded #cpFloatAgent { opacity: 0; pointer-events: none; }
+
       /* ================= MÓVIL: terminal y agente Aura ================= */
       @media (max-width: 900px) {
         .copilot-master-panel {
@@ -1921,14 +1923,18 @@
         .cp-tv-toolbar #btnExpandChart { flex: 1 1 100%; justify-content: center; }
         .cp-ind-dropdown { position: static; flex: 0 0 auto; }
         .cp-ind-menu {
-          position: absolute;
-          left: 8px;
-          right: 8px;
-          top: calc(100% + 4px);
-          min-width: 0;
-          width: auto;
-          max-height: 60vh;
+          position: fixed !important;
+          left: 8px !important;
+          right: 8px !important;
+          top: auto !important;
+          bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+          min-width: 0 !important;
+          width: auto !important;
+          max-height: min(62vh, 520px) !important;
           padding: 8px;
+          overflow-y: auto;
+          z-index: 100000;
+          box-shadow: 0 -12px 40px rgba(0, 0, 0, .6);
         }
         .cp-ind-menu .cp-layer-btn,
         .cp-ind-menu .pro-ind-chip { min-height: 36px; padding: 7px 9px; font-size: 12px; }
@@ -1942,9 +1948,6 @@
 
         .cp-chart-row { padding: 6px; gap: 6px; }
         .cp-chart-row .cp-chart-stage { height: 340px; min-height: 340px; border-radius: 8px; }
-        .cp-chart-row #cp_lw_chart { height: 340px !important; }
-        .copilot-master-panel.cp-expanded .cp-chart-row .cp-chart-stage { height: 100% !important; min-height: 0 !important; }
-        .copilot-master-panel.cp-expanded #cp_lw_chart { height: 100% !important; }
         .cp-smc-legend {
           top: 4px;
           left: 5px;
@@ -1991,11 +1994,45 @@
           -webkit-overflow-scrolling: touch;
         }
 
-        /* Pantalla completa móvil del gráfico */
-        .copilot-master-panel.cp-expanded { padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+        /* Pantalla completa móvil del gráfico: scroll interno y gráfico utilizable */
+        .copilot-master-panel.cp-expanded {
+          padding: 8px 8px calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch;
+        }
         .copilot-master-panel.cp-expanded .copilot-brand h3 { font-size: 13px; }
         .copilot-master-panel.cp-expanded .cp-asset-selector { display: none; }
         .copilot-master-panel.cp-expanded .cp-strip { display: none !important; }
+        .copilot-master-panel.cp-expanded .copilot-cockpit-grid {
+          display: flex !important;
+          flex-direction: column;
+          flex: 0 0 auto !important;
+          gap: 10px;
+        }
+        .copilot-master-panel.cp-expanded .cp-tv-box {
+          height: auto !important;
+          min-height: 0;
+          flex: 0 0 auto;
+          overflow: visible !important;
+        }
+        .copilot-master-panel.cp-expanded .cp-chart-row { flex: 0 0 auto !important; }
+        .copilot-master-panel.cp-expanded .cp-chart-row .cp-chart-stage {
+          flex: 0 0 auto !important;
+          height: 44vh !important;
+          min-height: 280px !important;
+          max-height: 460px;
+        }
+        .copilot-master-panel.cp-expanded .cp-chart-row #cp_lw_chart {
+          height: 44vh !important;
+          min-height: 280px !important;
+          max-height: 460px;
+        }
+        .copilot-master-panel.cp-expanded .cp-orb-box {
+          height: auto !important;
+          max-height: 42vh;
+          flex: 0 0 auto;
+          overflow-y: auto;
+        }
       }
 
       @media (max-width: 640px) {
@@ -3644,6 +3681,7 @@
     if (!panel) return;
     isChartExpanded = (typeof forceState === "boolean") ? forceState : !isChartExpanded;
     panel.classList.toggle("cp-expanded", isChartExpanded);
+    document.body.classList.toggle("cp-chart-expanded", isChartExpanded);
     document.body.style.overflow = isChartExpanded ? "hidden" : "";
     if (btn) {
       btn.textContent = isChartExpanded ? "✕ Salir Pantalla Completa" : "⛶ Pantalla Completa";
