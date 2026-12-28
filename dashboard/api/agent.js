@@ -14,26 +14,37 @@ module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") {
+  if (req.method !== "POST" && req.method !== "GET") {
     return res.status(405).json({ success: false, error: "Method not allowed" });
   }
 
   const target = (process.env.RADAR_AGENT_URL || "https://bitacora-radar.vercel.app/api/agent").trim();
   const token = (process.env.RADAR_AUTH_TOKEN || "").trim();
 
-  let body = req.body;
-  if (typeof body === "string") {
-    try { body = JSON.parse(body); } catch (_) { body = {}; }
+  let url = target;
+  let body = null;
+  if (req.method === "GET") {
+    const qs = [];
+    for (const k of ["action", "bots", "desde", "hasta", "simbolo", "cuenta"]) {
+      const v = req.query && req.query[k];
+      if (v != null && v !== "") qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(String(v)));
+    }
+    if (qs.length) url += (url.includes("?") ? "&" : "?") + qs.join("&");
+  } else {
+    body = req.body;
+    if (typeof body === "string") {
+      try { body = JSON.parse(body); } catch (_) { body = {}; }
+    }
   }
 
   try {
-    const r = await fetch(target, {
-      method: "POST",
+    const r = await fetch(url, {
+      method: req.method,
       headers: {
         "Content-Type": "application/json",
         "X-Radar-Auth": token,
       },
-      body: JSON.stringify(body || {}),
+      ...(req.method === "POST" ? { body: JSON.stringify(body || {}) } : {}),
     });
     const txt = await r.text();
     res.status(r.status);

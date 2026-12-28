@@ -1271,6 +1271,106 @@
 
   let _agentBase = null;
   let agentHistory = [];
+  let cpfBot = "";
+  let _botExpertsData = null;
+  try {
+    cpfBot = localStorage.getItem("MARO_RADAR_BOT_EXPERT") || "";
+  } catch (_) {}
+
+  function botExpertNombre(id) {
+    const sel = document.getElementById("cpBotSelect");
+    if (sel) {
+      const opt = [...sel.options].find((o) => o.value === id);
+      if (opt) return opt.textContent;
+    }
+    return id || "";
+  }
+
+  function botExpertPrompt(code) {
+    const nombre = botExpertNombre(cpfBot);
+    if (code === "scorecard") {
+      return `Dame el scorecard de ${nombre}: win rate, profit factor, expectativa, drawdown, rachas y desglose por sesion, lado y simbolo, con los hallazgos principales.`;
+    }
+    if (code === "entradas") {
+      return `Analiza las entradas de ${nombre}: cita operaciones concretas con ticket, explica patrones por horario, sesion, lado, simbolo y notas, y que dicen los datos sobre su comportamiento.`;
+    }
+    if (code === "mejoras") {
+      return `Sugiere mejoras concretas y priorizadas para ${nombre} con base en sus datos reales. Para cada mejora indica el parametro exacto a ajustar y la metrica con la que se validaria.`;
+    }
+    if (code === "perfil") {
+      return `Resume el perfil de estrategia de ${nombre}: reglas de entrada, salidas, riesgo, parametros clave y puntos a vigilar.`;
+    }
+    return code;
+  }
+
+  function pintarBotExpertBar() {
+    const sel = document.getElementById("cpBotSelect");
+    const bar = document.getElementById("cpBotBar");
+    const badge = document.getElementById("cpBotBadge");
+    if (!sel) return;
+    sel.value = cpfBot || "";
+    if (bar) bar.classList.toggle("cp-bot-on", Boolean(cpfBot));
+    if (!badge) return;
+    if (!cpfBot) {
+      badge.textContent = "";
+      return;
+    }
+    const b = _botExpertsData && (_botExpertsData.bots || []).find((x) => x.id === cpfBot);
+    if (b && b.scorecard && b.scorecard.resumen) {
+      const r = b.scorecard.resumen;
+      badge.textContent = r.operaciones + " ops · WR " + (r.win_rate_pct || 0) + "% · " + (r.profit_total || 0) + " USD";
+    } else {
+      badge.textContent = "experto activo";
+    }
+  }
+
+  async function cargarBotExpertsRadar() {
+    if (!isUserAuthenticated()) return;
+    if (_agentBase === "") return;
+    const candidatos = _agentBase
+      ? [_agentBase + "?action=bot_experts"]
+      : ["api/agent?action=bot_experts", "../api/agent?action=bot_experts"];
+    try {
+      const r = await fetchJsonFromCandidates(candidatos, { headers: getAuthHeaders(), cache: "no-store" });
+      if (r.ok && r.data && r.data.success) {
+        if (!_agentBase) _agentBase = r.url.split("?")[0];
+        _botExpertsData = r.data;
+        pintarBotExpertBar();
+      }
+    } catch (_) {}
+  }
+
+  let _botExpertBound = false;
+  function initBotExpertUI() {
+    const sel = document.getElementById("cpBotSelect");
+    if (!sel) return;
+    pintarBotExpertBar();
+    if (!_botExpertBound) {
+      _botExpertBound = true;
+      sel.addEventListener("change", () => {
+        cpfBot = sel.value || "";
+        try { localStorage.setItem("MARO_RADAR_BOT_EXPERT", cpfBot); } catch (_) {}
+        agentHistory = [];
+        pintarBotExpertBar();
+        auraCtx();
+        if (cpfBot) {
+          const nombre = botExpertNombre(cpfBot);
+          auraSetStatus("experto " + nombre + " activo");
+        } else {
+          auraSetStatus("agente general");
+        }
+      });
+      const quick = document.getElementById("cpBotQuick");
+      if (quick) {
+        quick.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-bot-q]");
+          if (!b || !cpfBot) return;
+          askCopilotAI(botExpertPrompt(b.getAttribute("data-bot-q")));
+        });
+      }
+    }
+    cargarBotExpertsRadar();
+  }
 
   /** Foto compacta del estado del Radar que el agente usa como datos frescos. */
   function buildMercadoSnapshot() {
@@ -1306,7 +1406,11 @@
       body: JSON.stringify({
         message: questionText,
         mode: modo,
-        context: { activo: currentAssetKey, timeframe: currentTf, vista: "radar" },
+        bot: cpfBot || undefined,
+        context: Object.assign(
+          { activo: currentAssetKey, timeframe: currentTf, vista: "radar" },
+          cpfBot ? { bot: cpfBot } : {}
+        ),
         history: agentHistory.slice(-6),
         mercado: buildMercadoSnapshot()
       })
@@ -1391,10 +1495,12 @@
     const inst = getActiveInst();
     const d = getAssetData(currentAssetKey) || {};
     const precio = d.price != null ? Number(d.price).toFixed(inst.digits) : "—";
+    const botNombre = cpfBot ? ((document.getElementById("cpBotSelect") && document.getElementById("cpBotSelect").selectedOptions[0] || {}).textContent || cpfBot) : "";
     el.innerHTML =
       "<span>Activo <b>" + auraEsc(inst.shortTitle) + "</b></span>" +
       "<span>Temporalidad <b>" + auraEsc(currentTf) + "</b></span>" +
-      "<span>Precio <b>" + precio + "</b></span>";
+      "<span>Precio <b>" + precio + "</b></span>" +
+      (cpfBot ? "<span>Experto <b>" + auraEsc(botNombre) + "</b></span>" : "");
   }
 
   function auraScroll() {
@@ -1678,6 +1784,19 @@
         font-size: 10px; color: #64869b; background: rgba(255,255,255,.015); }
       .co-ctx b { color: #a9c4d4; font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; }
 
+      .cp-bot-bar { flex: 0 0 auto; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.07);
+        background: rgba(0,229,255,.035); display: flex; flex-direction: column; gap: 7px; }
+      .cp-bot-row { display: flex; align-items: center; gap: 7px; }
+      .cp-bot-row label { font-size: 9px; letter-spacing: .12em; color: #64869b; font-family: 'JetBrains Mono', monospace; }
+      .cp-bot-select { flex: 1; min-width: 0; height: 28px; background: rgba(8,14,24,.95); color: #d9fbff;
+        border: 1px solid rgba(0,229,255,.28); border-radius: 8px; padding: 0 7px; font: inherit; font-size: 11px; outline: none; }
+      .cp-bot-select:focus { border-color: rgba(0,229,255,.65); }
+      .cp-bot-badge { font-size: 9.5px; color: #7fc6d8; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+      .cp-bot-quick { display: none; flex-wrap: wrap; gap: 5px; }
+      .cp-bot-bar.cp-bot-on .cp-bot-quick { display: flex; }
+      .cp-bot-quick .chip { padding: 4px 8px; font-size: 10px; }
+      .bot-report-meta { margin-top: 6px; font-size: 9.5px; color: #5f8aa0; font-family: 'JetBrains Mono', monospace; }
+
       .co-msgs { flex: 1; overflow-y: auto; padding: 14px 12px 6px;
         display: flex; flex-direction: column; gap: 10px;
         scrollbar-width: thin; scrollbar-color: rgba(0,229,255,.3) transparent; }
@@ -1796,6 +1915,25 @@
         </div>
 
         <div class="co-ctx" id="coCtx"></div>
+        <div class="cp-bot-bar" id="cpBotBar">
+          <div class="cp-bot-row">
+            <label for="cpBotSelect">EXPERTO</label>
+            <select id="cpBotSelect" class="cp-bot-select" title="Elige un bot para consultar a su agente experto">
+              <option value="">Agente general</option>
+              <option value="maro">MARO</option>
+              <option value="smart_ia">smart+IA</option>
+              <option value="centinela">Centinela</option>
+              <option value="scalping_abs">SCALPING ABS</option>
+            </select>
+            <span class="cp-bot-badge" id="cpBotBadge"></span>
+          </div>
+          <div class="cp-bot-quick" id="cpBotQuick">
+            <button type="button" class="chip" data-bot-q="scorecard">Scorecard</button>
+            <button type="button" class="chip" data-bot-q="entradas">Analizar entradas</button>
+            <button type="button" class="chip" data-bot-q="mejoras">Sugerir mejoras</button>
+            <button type="button" class="chip" data-bot-q="perfil">Perfil de estrategia</button>
+          </div>
+        </div>
         <div class="co-msgs" id="coMsgs"></div>
 
         <form class="co-form" id="coForm">
@@ -2009,6 +2147,7 @@
 
     auraBienvenida();
     auraCtx();
+    initBotExpertUI();
 
     // El rail y los accesos del panel abren a Aura con este gancho.
     window.__cpFloatAbrir = function () {
@@ -3729,6 +3868,15 @@
           .join("") +
         "</details>";
     }
+    if (cpfBot && out.text) {
+      try {
+        localStorage.setItem(
+          "MARO_BOT_EXPERT_LAST_" + cpfBot,
+          JSON.stringify({ at: new Date().toISOString(), model: out.model || "", text: out.text })
+        );
+      } catch (_) {}
+      html += '<div class="bot-report-meta">Informe experto guardado en este navegador \u00b7 ' + auraEsc(botExpertNombre(cpfBot)) + "</div>";
+    }
     auraAppend("bot", html);
     auraScroll();
 
@@ -3822,17 +3970,45 @@
     }
 
     // 0. Respuestas deterministas del centinela (con datos reales, sin inventar)
-    try {
-      const directa = await respuestaCentinela(pregunta);
-      if (directa) {
-        clearInterval(timer);
-        if (typing) typing.remove();
-        auraAppend("bot", "<p>" + auraMd(directa) + "</p>");
-        auraScroll();
-        auraSetStatus("centinela");
-        return;
-      }
-    } catch (_) {}
+    //    No aplican cuando hay un bot experto seleccionado.
+    if (!cpfBot) {
+      try {
+        const directa = await respuestaCentinela(pregunta);
+        if (directa) {
+          clearInterval(timer);
+          if (typing) typing.remove();
+          auraAppend("bot", "<p>" + auraMd(directa) + "</p>");
+          auraScroll();
+          auraSetStatus("centinela");
+          return;
+        }
+      } catch (_) {}
+    }
+
+    // 1a. Agente experto de un bot concreto (sin respaldo genérico para no inventar)
+    if (cpfBot) {
+      try {
+        const agentOut = await askRadarAgent(pregunta);
+        if (agentOut && agentOut.text) {
+          clearInterval(timer);
+          if (typing) typing.remove();
+          renderAuraAnswer(agentOut);
+          return;
+        }
+      } catch (_) {}
+      clearInterval(timer);
+      if (typing) typing.remove();
+      auraAppend(
+        "bot",
+        "<p><strong>No pude consultar al experto de " + auraEsc(botExpertNombre(cpfBot)) + ".</strong></p>" +
+          "<p>Revisa la conexi\u00f3n con el agente o reintenta en unos segundos.</p>",
+        { err: true }
+      );
+      auraScroll();
+      auraSetStatus("sin respuesta");
+      setOrbState("idle");
+      return;
+    }
 
     // 1. Agente con herramientas: bitacora + mercado + cuenta + riesgo
     try {

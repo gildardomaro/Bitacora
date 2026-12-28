@@ -69,6 +69,24 @@ module.exports = async function handler(req, res) {
   const host = origen(req);
 
   if (req.method === "GET") {
+    const q = req.query || {};
+    if (String(q.action || "").toLowerCase() === "bot_experts" || q.bots) {
+      try {
+        const out = await core.botsResumen(host, {
+          desde: q.desde,
+          hasta: q.hasta,
+          simbolo: q.simbolo,
+          cuenta: q.cuenta
+        });
+        return res.status(200).json(Object.assign({ success: true }, out));
+      } catch (e) {
+        return res.status(502).json({
+          success: false,
+          error: "No se pudieron calcular los scorecards de bots.",
+          hint: String((e && e.message) || e)
+        });
+      }
+    }
     await core.getData(host);
     const salud = core.health(host);
     salud.ok = Boolean(apiKey);
@@ -106,6 +124,7 @@ module.exports = async function handler(req, res) {
   const contexto = body.context && typeof body.context === "object" ? body.context : {};
   const historial = Array.isArray(body.history) ? body.history.slice(-6) : [];
   const modo = String(body.mode || "fast").toLowerCase() === "deep" ? "deep" : "fast";
+  const bot = String(body.bot || contexto.bot || "").trim().slice(0, 40);
 
   const t0 = Date.now();
   try {
@@ -116,7 +135,8 @@ module.exports = async function handler(req, res) {
       mode: modo,
       mercado,
       origin: host,
-      apiKey
+      apiKey,
+      bot
     });
     return res.status(200).json({
       success: true,
@@ -125,6 +145,7 @@ module.exports = async function handler(req, res) {
       degraded: out.degraded,
       tools: out.tools,
       steps: out.steps,
+      bot: out.bot || null,
       ms: Date.now() - t0
     });
   } catch (e) {

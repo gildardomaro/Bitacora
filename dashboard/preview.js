@@ -144,7 +144,15 @@
     pageSize: 25,
     notes: loadNotes(),
     selected: null,
-    co: { busy: false, mode: "fast", history: [] },
+    co: {
+      busy: false,
+      mode: "fast",
+      history: [],
+      bot: (() => {
+        try { return localStorage.getItem("MARO_BITACORA_BOT_EXPERT") || ""; } catch (_) { return ""; }
+      })(),
+    },
+    botExperts: null,
     curveDays: 0,
     account: (() => {
       const lista = DATA.cuentas || [];
@@ -1364,12 +1372,57 @@
     };
   }
 
+  const BOT_EXPERT_NAMES = {
+    maro: "MARO",
+    smart_ia: "smart+IA",
+    centinela: "Centinela",
+    scalping_abs: "SCALPING ABS",
+  };
+
+  function botExpertNombre(id) {
+    return BOT_EXPERT_NAMES[id] || id || "";
+  }
+
+  function botExpertPrompt(code, id) {
+    const nombre = botExpertNombre(id);
+    if (code === "scorecard") {
+      return "Dame el scorecard de " + nombre + ": win rate, profit factor, expectativa, drawdown, rachas y desglose por sesion, lado y simbolo, con los hallazgos principales.";
+    }
+    if (code === "entradas") {
+      return "Analiza las entradas de " + nombre + ": cita operaciones concretas con ticket, explica patrones por horario, sesion, lado, simbolo y notas, y que dicen los datos sobre su comportamiento.";
+    }
+    if (code === "mejoras") {
+      return "Sugiere mejoras concretas y priorizadas para " + nombre + " con base en sus datos reales. Para cada mejora indica el parametro exacto a ajustar y la metrica con la que se validaria.";
+    }
+    if (code === "perfil") {
+      return "Resume el perfil de estrategia de " + nombre + ": reglas de entrada, salidas, riesgo, parametros clave y puntos a vigilar.";
+    }
+    return code;
+  }
+
+  function setCoBot(id) {
+    const nuevo = BOT_EXPERT_NAMES[id] ? id : "";
+    if (state.co.bot === nuevo) return;
+    state.co.bot = nuevo;
+    state.co.history = [];
+    try { localStorage.setItem("MARO_BITACORA_BOT_EXPERT", nuevo); } catch (_) {}
+    coRenderContext();
+  }
+
   function coRenderContext() {
     const ctx = coContext();
+    const botId = state.co.bot || "";
+    const opciones =
+      '<option value="">General</option>' +
+      Object.keys(BOT_EXPERT_NAMES)
+        .map((id) => '<option value="' + id + '"' + (id === botId ? " selected" : "") + ">" + esc(BOT_EXPERT_NAMES[id]) + "</option>")
+        .join("");
     $("#coCtx").innerHTML =
       "<span>Cuenta <b>" + esc(ctx.cuenta || "todas") + "</b></span>" +
       "<span>Periodo <b>" + ctx.desde + " → " + ctx.hasta + "</b></span>" +
-      "<span><b>" + filteredTrades().length + "</b> ops filtradas</span>";
+      "<span><b>" + filteredTrades().length + "</b> ops filtradas</span>" +
+      '<span>Experto <select id="coBotSelect" class="co-bot-select" title="Consultar a un agente experto por bot">' +
+      opciones + "</select></span>";
   }
 
   function coWelcome() {
@@ -1470,7 +1523,11 @@
         body: JSON.stringify({
           message,
           mode: state.co.mode,
-          context: coContext(),
+          bot: state.co.bot || undefined,
+          context: Object.assign(
+            coContext(),
+            state.co.bot ? { bot: state.co.bot } : {}
+          ),
           history: state.co.history.slice(-6),
         }),
       });
@@ -1490,6 +1547,18 @@
       }
 
       let html = mdToHtml(data.text || "");
+      if (state.co.bot && data.text) {
+        try {
+          localStorage.setItem(
+            "MARO_BOT_EXPERT_LAST_" + state.co.bot,
+            JSON.stringify({ at: new Date().toISOString(), model: data.model || "", text: data.text })
+          );
+        } catch (_) {}
+        html +=
+          '<div class="be-last" style="margin-top:6px">Informe experto guardado en este navegador · ' +
+          esc(botExpertNombre(state.co.bot)) + "</div>";
+        actualizarUltimoInforme(state.co.bot);
+      }
       if (data.tools && data.tools.length) {
         html +=
           '<details class="tools"><summary>🛠 ' + data.tools.length + " consulta" +
@@ -1812,6 +1881,19 @@
       $$("#coMode button").forEach((x) => x.classList.toggle("on", x === b));
     });
 
+    $("#coCtx").addEventListener("change", (e) => {
+      if (e.target && e.target.id === "coBotSelect") setCoBot(e.target.value);
+    });
+
+    const gridBots = $("#botExpertsGrid");
+    if (gridBots) {
+      gridBots.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-bot-action]");
+        if (!b || state.co.busy) return;
+        openBotExpert(b.dataset.bot, b.dataset.botAction);
+      });
+    }
+
     $("#coMsgs").addEventListener("click", (e) => {
       const tk = e.target.closest(".tk");
       if (tk) {
@@ -1835,6 +1917,96 @@
     $("#drawerScrim").onclick = closeDrawer;
   }
 
+  /* ================================================================== */
+  /* Agentes expertos por bot                                           */
+  /* ================================================================== */
+
+  function fmtMoney(v) {
+    const n = num(v);
+    return (n > 0 ? "+" : "") + "$" + n.toFixed(2);
+  }
+
+  function ultimoInformeTexto(botId) {
+    try {
+      const raw = localStorage.getItem("MARO_BOT_EXPERT_LAST_" + botId);
+      if (!raw) return "";
+      const j = JSON.parse(raw);
+      if (!j || !j.at) return "";
+      const d = new Date(j.at);
+      return "Último informe: " +
+        (isNaN(d.getTime()) ? String(j.at).slice(0, 16) : d.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" }));
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function actualizarUltimoInforme(botId) {
+    const el = document.querySelector('.be-last[data-bot-last="' + botId + '"]');
+    if (el) el.textContent = ultimoInformeTexto(botId);
+  }
+
+  function renderBotExperts() {
+    const box = $("#botExpertsGrid");
+    if (!box) return;
+    fetch("/api/agent?action=bot_experts", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data || !data.success || !Array.isArray(data.bots)) {
+          throw new Error((data && data.error) || "sin datos");
+        }
+        state.botExperts = data;
+        const hint = $("#botExpertsHint");
+        if (hint) {
+          const meta = data.meta || {};
+          hint.textContent = (meta.to ? "datos al " + meta.to : "scorecards en vivo");
+        }
+        box.innerHTML = data.bots.map((b) => {
+          const sc = b.scorecard || {};
+          const r = sc.resumen || {};
+          const pf = r.profit_factor == null ? "∞" : String(r.profit_factor);
+          const pnlClass = num(r.profit_total) > 0 ? "pos" : num(r.profit_total) < 0 ? "neg" : "";
+          const wrClass = num(r.win_rate_pct) >= 50 ? "pos" : "neg";
+          const hallazgo = (sc.hallazgos && sc.hallazgos[0]) || b.subtitulo || "";
+          const acciones = b.tiene_datos
+            ? '<button class="chip" data-bot-action="scorecard" data-bot="' + esc(b.id) + '">Scorecard</button>' +
+              '<button class="chip" data-bot-action="entradas" data-bot="' + esc(b.id) + '">Analizar entradas</button>' +
+              '<button class="chip" data-bot-action="mejoras" data-bot="' + esc(b.id) + '">Sugerir mejoras</button>'
+            : '<button class="chip" data-bot-action="perfil" data-bot="' + esc(b.id) + '">Perfil de estrategia</button>';
+          return (
+            '<div class="be-card" data-bot="' + esc(b.id) + '">' +
+              '<div class="be-top">' +
+                '<span class="be-ico">' + esc(b.icono || (b.nombre || "?").slice(0, 1)) + "</span>" +
+                '<div class="be-title"><strong>' + esc(b.nombre) + "</strong><small>" + esc(b.subtitulo || "") + "</small></div>" +
+              "</div>" +
+              '<div class="be-metrics">' +
+                '<div class="be-metric"><span>Ops</span><b>' + (r.operaciones || 0) + "</b></div>" +
+                '<div class="be-metric"><span>Win rate</span><b class="' + wrClass + '">' + (r.win_rate_pct || 0) + "%</b></div>" +
+                '<div class="be-metric"><span>Profit factor</span><b>' + esc(pf) + "</b></div>" +
+                '<div class="be-metric"><span>P&amp;L</span><b class="' + pnlClass + '">' + esc(fmtMoney(r.profit_total)) + "</b></div>" +
+                '<div class="be-metric"><span>Expectativa</span><b>' + esc(fmtMoney(r.expectativa)) + "</b></div>" +
+                '<div class="be-metric"><span>Max DD</span><b>' + esc(fmtMoney(-Math.abs(num(r.max_drawdown_usd)))) + "</b></div>" +
+              "</div>" +
+              '<div class="be-note">' + esc(hallazgo) + "</div>" +
+              '<div class="be-actions">' + acciones + "</div>" +
+              '<div class="be-last" data-bot-last="' + esc(b.id) + '">' + esc(ultimoInformeTexto(b.id)) + "</div>" +
+            "</div>"
+          );
+        }).join("");
+      })
+      .catch((e) => {
+        box.innerHTML =
+          '<div class="be-loading">No se pudieron cargar los scorecards de los bots (' +
+          esc(e && e.message ? e.message : "sin backend") +
+          ").</div>";
+      });
+  }
+
+  function openBotExpert(botId, action) {
+    setCoBot(botId);
+    openChat();
+    askCopilot(botExpertPrompt(action || "scorecard", botId));
+  }
+
   function boot() {
     if (!TRADES.length) {
       document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">No se encontraron operaciones en static_data.js</p>';
@@ -1847,6 +2019,7 @@
     renderChart();
     renderMonths();
     renderAlerts();
+    renderBotExperts();
     renderHeat();
     renderBreakdown();
     renderTable();

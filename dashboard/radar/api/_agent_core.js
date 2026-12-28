@@ -16,6 +16,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const botExperts = require("./_bot_experts");
 
 /* ------------------------------------------------------------------ */
 /* Modelos                                                            */
@@ -489,9 +490,24 @@ function resumenActivo(a) {
   };
 }
 
+function esHerramientaBot(nombre) {
+  return botExperts.TOOL_DEFS_BOT.some((t) => t.name === nombre);
+}
+
+function esHerramientaBotGeneral(nombre) {
+  return botExperts.TOOL_DEFS_BOTS_GENERAL.some((t) => t.name === nombre);
+}
+
 function ejecutarHerramienta(nombre, args, ctx) {
   const { data, mercado } = ctx;
   const trades = (data && data.trades) || [];
+
+  if (esHerramientaBot(nombre)) {
+    return botExperts.ejecutarHerramientaBot(nombre, args, ctx);
+  }
+  if (esHerramientaBotGeneral(nombre)) {
+    return botExperts.ejecutarHerramientaGeneral(nombre, args, ctx);
+  }
 
   switch (nombre) {
     case "estado_mercado": {
@@ -696,7 +712,9 @@ function construirSystemPrompt(ctx) {
       ", cuentas: " + (meta.accounts || []).join(", ") +
       ", símbolos: " + (meta.symbols || []).join(", ") + ".",
     "Activo en pantalla: " + activo + " · temporalidad del gráfico: " + ((mercado && mercado.timeframe) || "M15") + ".",
-    "Hora de la consulta: " + hora + "."
+    "Hora de la consulta: " + hora + ".",
+    "",
+    botExperts.construirBloqueCatalogoBots()
   ].join("\n");
 }
 
@@ -759,6 +777,8 @@ function esTransitorio(res) {
 
 function resumirHerramienta(nombre, resultado) {
   if (!resultado || resultado.error) return "sin datos";
+  if (esHerramientaBot(nombre)) return botExperts.resumirHerramientaBot(nombre, resultado);
+  if (esHerramientaBotGeneral(nombre)) return botExperts.resumirHerramientaGeneral(nombre, resultado);
   if (nombre === "resumen_periodo") {
     return (resultado.operaciones || 0) + " ops · " + (resultado.profit_total || 0) + " USD";
   }
@@ -776,7 +796,7 @@ function resumirHerramienta(nombre, resultado) {
   return "ok";
 }
 
-async function runAgent({ message, context = {}, history = [], mode, mercado = null, origin = null, apiKey }) {
+async function runAgent({ message, context = {}, history = [], mode, mercado = null, origin = null, apiKey, bot: botRef = null }) {
   const prompt = String(message || "").trim();
   if (!prompt) throw new Error("Mensaje vacío");
   if (prompt.length > 2000) throw new Error("Mensaje demasiado largo");
@@ -788,7 +808,12 @@ async function runAgent({ message, context = {}, history = [], mode, mercado = n
   }
 
   const data = await getData(origin);
-  const ctx = { data, mercado, context };
+  const bot = botExperts.buscarBot(botRef || (context && (context.bot || context.bot_id)) || "");
+  const ctx = { data, mercado, context, bot };
+  const toolDefs = bot
+    ? TOOL_DEFS.concat(botExperts.TOOL_DEFS_BOT)
+    : TOOL_DEFS.concat(botExperts.TOOL_DEFS_BOTS_GENERAL);
+  const maxSteps = 7;
 
   const profundo = String(mode || "").toLowerCase() === "deep";
   let modelos = (profundo ? MODE_MODELS.deep : MODE_MODELS.fast).slice();
@@ -815,15 +840,23 @@ async function runAgent({ message, context = {}, history = [], mode, mercado = n
 
     const generationConfig = Object.assign({ temperature: 0.25, maxOutputTokens: 1200 }, MODEL_EXTRAS[modelo] || {});
     const body = {
-      systemInstruction: { parts: [{ text: construirSystemPrompt(ctx) }] },
+      systemInstruction: {
+        parts: [
+          {
+            text: bot
+              ? botExperts.construirSystemPromptBot(bot, ctx)
+              : construirSystemPrompt(ctx)
+          }
+        ]
+      },
       contents: JSON.parse(JSON.stringify(contents)),
-      tools: [{ functionDeclarations: TOOL_DEFS }],
+      tools: [{ functionDeclarations: toolDefs }],
       generationConfig
     };
 
     try {
       let texto = "";
-      for (let paso = 0; paso < 6; paso++) {
+      for (let paso = 0; paso < maxSteps; paso++) {
         if (Date.now() > plazo) break;
 
         let res = await callGemini(modelo, apiKey, body, callTimeout);
@@ -848,7 +881,8 @@ async function runAgent({ message, context = {}, history = [], mode, mercado = n
               model: modelo,
               degraded: modelo !== modelos[0],
               tools: traza,
-              steps: paso + 1
+              steps: paso + 1,
+              bot: bot ? { id: bot.id, nombre: bot.nombre } : null
             };
           }
           ultimoError = "Respuesta vacía";
@@ -880,7 +914,14 @@ async function runAgent({ message, context = {}, history = [], mode, mercado = n
       }
 
       if (texto.trim()) {
-        return { text: texto.trim(), model: modelo, degraded: modelo !== modelos[0], tools: traza, steps: 6 };
+        return {
+          text: texto.trim(),
+          model: modelo,
+          degraded: modelo !== modelos[0],
+          tools: traza,
+          steps: maxSteps,
+          bot: bot ? { id: bot.id, nombre: bot.nombre } : null
+        };
       }
     } catch (e) {
       ultimoError = String((e && e.message) || e);
@@ -901,7 +942,27 @@ function health(origin) {
     desde: data ? data.meta.from : null,
     hasta: data ? data.meta.to : null,
     cuenta: data && data.account ? { login: data.account.login, balance: data.account.balance } : null,
-    tools: TOOL_DEFS.map((t) => t.name)
+    tools: TOOL_DEFS.map((t) => t.name),
+    bots: botExperts.BOTS.map((b) => ({ id: b.id, nombre: b.nombre }))
+  };
+}
+
+/** Scorecards determinísticos por bot + catálogo experto (sin llamar a IA). */
+async function botsResumen(origin, filtros = {}) {
+  const data = await getData(origin);
+  const f = {
+    desde: filtros.desde || undefined,
+    hasta: filtros.hasta || undefined,
+    simbolo: filtros.simbolo || undefined,
+    cuenta: filtros.cuenta || undefined
+  };
+  const bots = botExperts.resumenBots((data && data.trades) || [], f);
+  return {
+    bots,
+    filtros: f,
+    generado: new Date().toISOString(),
+    archivo: (data && data.archivo) || null,
+    meta: (data && data.meta) || null
   };
 }
 
@@ -912,5 +973,7 @@ module.exports = {
   filterTrades,
   getData,
   health,
+  botsResumen,
+  botExperts,
   TOOL_DEFS
 };
