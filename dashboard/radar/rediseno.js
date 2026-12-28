@@ -31,10 +31,10 @@
 
   function secciones() {
     return [
-      { id: "radar", icon: "📡", label: "Radar", target: function () { return $(".radar-summary-strip"); } },
-      { id: "liquidez", icon: "💧", label: "Liquidez", target: function () { return $(".radar-grid") || $(".radar-header"); } },
-      { id: "calendario", icon: "📅", label: "Calendario", target: function () { return $("#publicCalendarPanel"); } },
-      { id: "operar", icon: "⚡", label: "Operar MT5", target: function () { return $("#mt5ExecPanel") || $(".mt5-exec-panel") || $("#proMultiPanel"); } }
+      { id: "radar", icon: "📡", label: "Radar", short: "Radar", target: function () { return $(".radar-summary-strip"); } },
+      { id: "liquidez", icon: "💧", label: "Liquidez", short: "Liquidez", target: function () { return $(".radar-grid") || $(".radar-header"); } },
+      { id: "calendario", icon: "📅", label: "Calendario", short: "Calendario", target: function () { return $("#publicCalendarPanel"); } },
+      { id: "operar", icon: "⚡", label: "Operar MT5", short: "Operar", target: function () { return $("#mt5ExecPanel") || $(".mt5-exec-panel") || $("#proMultiPanel"); } }
     ];
   }
 
@@ -53,12 +53,13 @@
 
     secciones().forEach(function (s) {
       html += '<button class="rail-btn" type="button" data-rail="' + s.id +
-        '" data-tip="' + s.label + '">' + s.icon + "</button>";
+        '" data-tip="' + s.label + '">' + s.icon +
+        '<span class="rail-lbl">' + (s.short || s.label) + "</span></button>";
     });
 
     html += '<div class="rail-sep"></div>';
-    html += '<a class="rail-btn" id="railAura" data-tip="Aura · agente IA" href="#">✦</a>';
-    html += '<a class="rail-btn" id="railBitacora" data-tip="Bitácora 2.0" href="#">📊</a>';
+    html += '<a class="rail-btn" id="railAura" data-tip="Aura · agente IA" href="#">✦<span class="rail-lbl">Aura</span></a>';
+    html += '<a class="rail-btn" id="railBitacora" data-tip="Bitácora 2.0" href="#">📊<span class="rail-lbl">Bitácora</span></a>';
     html += '<div class="rail-foot"><span class="rail-live" title="Flujo en vivo"></span></div>';
 
     rail.innerHTML = html;

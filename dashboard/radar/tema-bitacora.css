@@ -1517,3 +1517,262 @@ textarea:focus-visible {
 @media (max-width: 620px) {
   .aura-btn { width: 290px !important; margin-left: -118px; }
 }
+
+/* ====== MÓVIL: Radar fluido en smartphone ====== */
+
+#radarRail .rail-lbl { display: none; }
+
+@media (max-width: 900px) {
+  html, body { overflow-x: hidden; }
+  body {
+    padding-left: 0;
+    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Rail lateral -> barra de navegación inferior */
+  #radarRail {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: auto;
+    height: auto;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    border-right: 0;
+    border-top: 1px solid rgba(0, 229, 255, .18);
+    background: linear-gradient(180deg, rgba(8, 12, 20, .97), rgba(5, 8, 14, .99));
+    backdrop-filter: blur(14px);
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, .55);
+    z-index: 95;
+  }
+  #radarRail::after { display: none; }
+  #radarRail .rail-logo,
+  #radarRail .rail-sep,
+  #radarRail .rail-foot { display: none; }
+  #radarRail .rail-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    height: 52px;
+    border-radius: 11px;
+    font-size: 18px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 1px;
+    line-height: 1;
+  }
+  #radarRail .rail-btn::after { display: none !important; }
+  #radarRail .rail-btn.active::before { display: none; }
+  #radarRail .rail-btn.active {
+    box-shadow: inset 0 0 0 1px rgba(0, 229, 255, .28);
+  }
+  #radarRail .rail-lbl {
+    display: block;
+    font-size: 9px;
+    font-family: var(--sans);
+    letter-spacing: .01em;
+    color: #7f93a8;
+    white-space: nowrap;
+  }
+  #radarRail .rail-btn.active .rail-lbl { color: #a9f2ff; }
+
+  /* Tarjetas inyectadas directamente en body (ejecución, agentes, centinela) */
+  body > .at-card,
+  body > .ag-card,
+  body > .c3d-wrap {
+    width: auto;
+    max-width: none;
+    margin: 10px 10px 0;
+  }
+
+  .public-radar-wrapper {
+    max-width: none;
+    padding: 14px 12px 28px;
+  }
+
+  /* Cabecera compacta (deja de ocupar media pantalla al hacer scroll) */
+  .public-header {
+    position: relative;
+    top: auto;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 16px;
+    gap: 10px;
+  }
+  .public-brand { gap: 10px; align-items: flex-start; }
+  .public-logo { width: 38px; height: 38px; flex: 0 0 auto; }
+  .public-title-group { min-width: 0; }
+  .public-title-group h1 { font-size: 13px; letter-spacing: .07em; line-height: 1.3; }
+  .public-title-group p { font-size: 10.5px; line-height: 1.35; }
+  .public-header-controls { width: 100%; gap: 7px; }
+  .public-header-controls .status-badge {
+    flex: 1 1 auto;
+    justify-content: center;
+    font-size: 9.5px;
+    padding: 6px 9px;
+    min-height: 34px;
+  }
+  .public-header-controls .btn-portal {
+    flex: 1 1 120px;
+    justify-content: center;
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .radar-header { margin-bottom: 14px !important; padding-bottom: 12px; }
+  .radar-header-top {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .section-title { font-size: 16px; line-height: 1.25; }
+  .section-desc { font-size: 11.5px; line-height: 1.4; }
+  .radar-nav-filters {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 7px;
+    overflow-x: auto;
+    margin-top: 10px;
+    padding: 2px 0 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .radar-nav-filters::-webkit-scrollbar { display: none; }
+  .radar-filter-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+  }
+
+  /* Calendario macro con scroll horizontal táctil */
+  .radar-calendar-panel { padding: 12px !important; border-radius: 14px; }
+  .calendar-header-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .calendar-title-group {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+  .calendar-title-group h3,
+  .calendar-title-group .card-title {
+    font-size: 12px !important;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .calendar-title-group .card-subtitle { font-size: 10.5px; white-space: normal; }
+  .calendar-filter-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 3px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .calendar-filter-pills::-webkit-scrollbar { display: none; }
+  .calendar-filter-pills button,
+  .calendar-filter-pills .pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 34px;
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+  .calendar-table-wrapper {
+    overflow-x: auto !important;
+    width: 100%;
+    max-width: 100%;
+    padding: 0 2px 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .calendar-table { min-width: 600px; }
+  .custom-table thead th { padding: 8px 9px; font-size: 9px; }
+  .custom-table tbody td { padding: 8px 9px; font-size: 11px; }
+
+  /* Paneles de ejecución / agentes / centinela 3D */
+  .at-card, .ag-card, .c3d-card { padding: 12px; border-radius: 14px; }
+  .at-head { gap: 8px; }
+  .at-titulo, .ag-titulo { font-size: 10.5px !important; line-height: 1.35; }
+  .at-cfg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    margin-top: 10px;
+  }
+  .at-cfg label { min-width: 0; flex-wrap: wrap; font-size: 10px; }
+  .at-cfg input {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: 38px;
+    font-size: 16px;
+    padding: 4px 8px;
+  }
+  .at-cfg-hint { margin-left: 0; grid-column: 1 / -1; font-size: 9.5px; line-height: 1.35; }
+  .at-sw, .c3d-btn { min-height: 36px; padding: 7px 14px; }
+  .ag-fila { grid-template-columns: 94px minmax(0, 1fr) 38px; gap: 6px; }
+  .c3d-wrap { margin-top: 10px; }
+  .c3d-head { gap: 8px; }
+  .c3d-body { gap: 10px; }
+  .c3d-btn { margin-left: 0; }
+  .c3d-dvalue { font-size: 17px; }
+  .c3d-row { font-size: 10px; gap: 8px; }
+
+  /* Login institucional */
+  .login-card {
+    width: calc(100vw - 20px) !important;
+    max-width: 420px;
+    padding: 20px 16px !important;
+    border-radius: 18px;
+  }
+  .login-title { font-size: 19px !important; }
+  .login-subtitle { font-size: 11.5px !important; }
+  .login-input-wrapper input { font-size: 16px !important; min-height: 44px; }
+  .login-submit-btn { min-height: 46px; font-size: 13px; }
+  .login-backdrop-glow { width: 300px !important; height: 300px !important; }
+
+  /* Paleta de comandos */
+  #radarPalette {
+    padding: 10px 8px !important;
+    align-items: flex-start !important;
+  }
+  #radarPalette .pal-box {
+    width: 100% !important;
+    max-width: 100%;
+    max-height: calc(100dvh - 20px);
+    display: flex;
+    flex-direction: column;
+  }
+  #radarPalette .pal-input { font-size: 16px !important; padding: 14px !important; }
+  #radarPalette .pal-list { max-height: 56vh !important; }
+  #radarPalette .pal-item { padding: 11px 12px !important; font-size: 13px !important; min-height: 42px; }
+  #radarPalette .pal-foot { flex-wrap: wrap; }
+}
+
+@media (max-width: 420px) {
+  .public-radar-wrapper { padding-left: 9px; padding-right: 9px; }
+  .at-card, .ag-card, .c3d-card { padding: 10px; }
+  .at-cfg { grid-template-columns: 1fr; }
+  .public-header { padding: 10px 11px; }
+  .public-title-group h1 { font-size: 12px; }
+  .copilot-master-panel { padding-left: 10px !important; padding-right: 10px !important; }
+}

@@ -1863,10 +1863,189 @@
 
       @keyframes cpfIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
       @keyframes cpfBlink { 0%,100%{opacity:.25;transform:translateY(0)} 50%{opacity:1;transform:translateY(-2px)} }
+      /* ================= MÓVIL: terminal y agente Aura ================= */
+      @media (max-width: 900px) {
+        .copilot-master-panel {
+          padding: 14px 12px !important;
+          border-radius: 16px !important;
+          margin-bottom: 18px !important;
+        }
+        .copilot-top-bar {
+          gap: 8px;
+          padding-bottom: 10px;
+          margin-bottom: 10px;
+        }
+        .copilot-brand { gap: 8px; }
+        .copilot-badge { font-size: 9.5px; padding: 3px 8px; }
+        .copilot-brand h3 { font-size: 15px; line-height: 1.25; }
+        .copilot-pills { gap: 6px; font-size: 11px; width: 100%; }
+        .cp-pill { padding: 4px 9px; font-size: 10.5px; }
+        .cp-asset-selector { padding: 8px 10px; margin-bottom: 10px; gap: 6px; }
+        .cp-asset-selector-label { display: none; }
+        #cpAssetSelect {
+          flex: 1;
+          width: 100%;
+          min-height: 42px;
+          font-size: 16px !important;
+          padding: 6px 10px !important;
+        }
+
+        /* 3 pilares en carrusel horizontal táctil */
+        .cp-strip {
+          display: flex !important;
+          gap: 8px;
+          overflow-x: auto;
+          margin-bottom: 12px;
+          padding-bottom: 3px;
+          scroll-snap-type: x mandatory;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+        }
+        .cp-strip::-webkit-scrollbar { display: none; }
+        .cp-metric-card {
+          flex: 0 0 86%;
+          min-width: 0;
+          padding: 10px 12px;
+          scroll-snap-align: start;
+        }
+
+        .copilot-cockpit-grid { gap: 10px; }
+        .cp-tv-box { border-radius: 12px; min-height: 0; }
+        .cp-tv-head { padding: 8px 10px; gap: 6px; }
+        .cp-tv-head > div:first-child { flex-wrap: wrap; gap: 4px 8px; }
+        .cp-tv-toolbar { width: 100%; gap: 5px; }
+        .cp-tv-toolbar .cp-select.cp-toolbar-select { min-height: 36px; font-size: 14px; padding: 4px 8px; }
+        .cp-tv-toolbar .cp-layer-btn,
+        .cp-tv-toolbar .cp-action-btn { min-height: 36px; padding: 6px 9px; font-size: 11px; }
+        .cp-tv-toolbar > span { display: none; }
+        .cp-tv-toolbar #btnExpandChart { flex: 1 1 100%; justify-content: center; }
+        .cp-ind-dropdown { position: static; flex: 0 0 auto; }
+        .cp-ind-menu {
+          position: absolute;
+          left: 8px;
+          right: 8px;
+          top: calc(100% + 4px);
+          min-width: 0;
+          width: auto;
+          max-height: 60vh;
+          padding: 8px;
+        }
+        .cp-ind-menu .cp-layer-btn,
+        .cp-ind-menu .pro-ind-chip { min-height: 36px; padding: 7px 9px; font-size: 12px; }
+        .cp-ind-menu-actions .pro-btn-sec { min-height: 36px; }
+
+        .cp-trend-bar { padding: 6px 10px; gap: 6px 8px; font-size: 10px; }
+        .cp-trend-bar-label { flex: 1 1 100%; font-size: 10px; }
+        .cp-trend-bar .cp-tf-row { flex: 1 1 auto; gap: 4px; margin: 0; }
+        .cp-trend-bar .cp-tf-badge { min-width: 0; padding: 3px 4px; font-size: 9px; }
+        .cp-trend-bar-meta { margin-left: 0; flex-basis: 100%; font-size: 9px; }
+
+        .cp-chart-row { padding: 6px; gap: 6px; }
+        .cp-chart-row .cp-chart-stage { height: 340px; min-height: 340px; border-radius: 8px; }
+        .cp-chart-row #cp_lw_chart { height: 340px !important; }
+        .copilot-master-panel.cp-expanded .cp-chart-row .cp-chart-stage { height: 100% !important; min-height: 0 !important; }
+        .copilot-master-panel.cp-expanded #cp_lw_chart { height: 100% !important; }
+        .cp-smc-legend {
+          top: 4px;
+          left: 5px;
+          gap: 3px;
+          max-width: calc(100% - 10px);
+        }
+        .cp-leg-pill { padding: 2px 4px; gap: 2px; border-radius: 4px; }
+        .cp-leg-pill span:last-child { display: none; }
+        .cp-visual-panels { height: 140px !important; border-radius: 8px; }
+
+        .pro-osc-strip {
+          display: flex !important;
+          flex-wrap: wrap;
+          gap: 4px 10px !important;
+          padding: 7px 10px !important;
+          font-size: 10px !important;
+          line-height: 1.35;
+        }
+        .pro-osc-strip span:last-child { margin-left: 0 !important; flex-basis: 100%; }
+
+        .mt5-rail {
+          margin: 0 !important;
+          padding: 10px !important;
+          border-radius: 10px !important;
+          gap: 8px !important;
+          overflow: visible !important;
+        }
+        .mt5-rail .pro-mt5-head { flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 6px !important; }
+        .mt5-rail .pro-mt5-stats { grid-template-columns: 1fr 1fr !important; gap: 6px !important; }
+        .mt5-rail .pro-mt5-field input,
+        .mt5-rail .pro-mt5-field select {
+          font-size: 16px !important;
+          height: 40px;
+          padding: 6px 8px !important;
+        }
+        .mt5-rail .pro-mt5-form { gap: 7px !important; }
+        .mt5-rail .pro-btn-buy,
+        .mt5-rail .pro-btn-sell { min-height: 42px; font-size: 12px !important; }
+        .mt5-rail .pro-btn-sec { min-height: 36px; font-size: 11px !important; }
+        .mt5-rail .pro-mt5-table {
+          display: block;
+          overflow-x: auto;
+          white-space: nowrap;
+          -webkit-overflow-scrolling: touch;
+        }
+
+        /* Pantalla completa móvil del gráfico */
+        .copilot-master-panel.cp-expanded { padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+        .copilot-master-panel.cp-expanded .copilot-brand h3 { font-size: 13px; }
+        .copilot-master-panel.cp-expanded .cp-asset-selector { display: none; }
+        .copilot-master-panel.cp-expanded .cp-strip { display: none !important; }
+      }
+
       @media (max-width: 640px) {
-        #cpFloatAgent { width: 128px; }
-        .cpf-panel { width: min(94vw, 384px); height: min(70vh, 560px); }
+        #cpFloatAgent {
+          width: 116px;
+          right: 8px;
+          bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+        }
+        #cpFloatAgent .aura-btn {
+          width: 220px !important;
+          margin-left: -104px;
+        }
+        .medusa-av { height: 150px; }
+        .cpf-panel {
+          position: fixed !important;
+          left: 8px !important;
+          right: 8px !important;
+          top: auto !important;
+          bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+          width: auto !important;
+          height: min(68vh, 560px) !important;
+          max-height: calc(100dvh - 86px - env(safe-area-inset-bottom, 0px));
+          border-radius: 14px;
+        }
+        #cpFloatAgent.cpf-open.cpf-flip .cpf-panel {
+          top: auto !important;
+          bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        #cpFloatAgent.cpf-open .aura { opacity: 0; pointer-events: none; }
+        .cpf-estado { grid-template-columns: 1fr; gap: 4px; font-size: 10px; }
+        .cpf-e-v { overflow-wrap: anywhere; }
+        .cpf-panel .co-form textarea {
+          min-height: 64px;
+          line-height: 1.35;
+          padding: 9px 10px;
+        }
         .aura-bubble { display: none; }
+        .co-form textarea,
+        .cp-bot-select,
+        .cp-text-input,
+        .cp-input-row input,
+        .cp-text-input:focus { font-size: 16px !important; }
+        .co-form button { width: 44px; height: 44px; }
+        .co-ico { height: 36px; min-width: 36px; }
+        .co-close { min-width: 38px; min-height: 38px; }
+        .cp-bot-quick .chip,
+        .chips .chip { min-height: 34px; padding: 7px 10px; font-size: 11px; }
+        .co-mode button { min-height: 32px; padding: 6px 10px; }
+        .co-ctx { padding: 7px 10px; }
+        .co-msgs { padding: 12px 10px 6px; }
       }
     `;
     document.head.appendChild(style);
@@ -2029,9 +2208,21 @@
       try { localStorage.setItem("MARO_CPF_POS", JSON.stringify({ x, y })); } catch (_) {}
     };
 
+    const margenInferior = () => (window.innerWidth <= 640 ? 74 : 2);
+    const ajustarPos = (x, y) => {
+      const w = wrap.offsetWidth || 116;
+      const h = wrap.offsetHeight || 150;
+      const maxX = Math.max(2, window.innerWidth - w - 2);
+      const maxY = Math.max(2, window.innerHeight - h - margenInferior());
+      return { x: Math.min(Math.max(2, x), maxX), y: Math.min(Math.max(2, y), maxY) };
+    };
+
     try {
       const p = JSON.parse(localStorage.getItem("MARO_CPF_POS") || "null");
-      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) guardarPos(p.x, p.y);
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+        const q = ajustarPos(p.x, p.y);
+        guardarPos(q.x, q.y);
+      }
     } catch (_) {}
 
     document.getElementById("cpfClose").addEventListener("click", (e) => {
@@ -2103,9 +2294,8 @@
 
     window.addEventListener("resize", () => {
       const r = wrap.getBoundingClientRect();
-      const x = Math.min(Math.max(2, r.left), window.innerWidth - wrap.offsetWidth - 2);
-      const y = Math.min(Math.max(2, r.top), window.innerHeight - wrap.offsetHeight - 2);
-      guardarPos(x, y);
+      const q = ajustarPos(r.left, r.top);
+      guardarPos(q.x, q.y);
     });
 
     /* ---------------- voz, modo y formulario ---------------- */
