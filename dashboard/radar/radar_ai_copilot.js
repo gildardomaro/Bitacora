@@ -3514,13 +3514,22 @@
   }
 
   function updateIndMenuLabels() {
-    const cfg = indDefaultConfig();
+    const cfg = getChartIndicatorsConfig() || indUiState.config || indDefaultConfig();
     const rsiBtn = document.getElementById("btnToggleRSI");
     const stochBtn = document.getElementById("btnToggleStoch");
     const deltaBtn = document.getElementById("btnToggleDelta");
-    if (rsiBtn) rsiBtn.textContent = "📉 RSI (" + cfg.rsiPeriod + ")";
-    if (stochBtn) stochBtn.textContent = "📈 Estocástico (" + cfg.stochPeriod + "," + cfg.stochSmoothK + "," + cfg.stochSmoothD + ")";
-    if (deltaBtn) deltaBtn.textContent = "📊 Volumen Δ (MA " + cfg.volMaPeriod + ")";
+    if (rsiBtn) {
+      rsiBtn.textContent = "📉 RSI (" + cfg.rsiPeriod + ")";
+      rsiBtn.title = "Mostrar/Ocultar panel visual RSI (" + cfg.rsiPeriod + ")";
+    }
+    if (stochBtn) {
+      stochBtn.textContent = "📈 Estocástico (" + cfg.stochPeriod + "," + cfg.stochSmoothK + "," + cfg.stochSmoothD + ")";
+      stochBtn.title = "Mostrar/Ocultar panel visual Estocástico (" + cfg.stochPeriod + "," + cfg.stochSmoothK + "," + cfg.stochSmoothD + ")";
+    }
+    if (deltaBtn) {
+      deltaBtn.textContent = "📊 Volumen Δ (MA " + cfg.volMaPeriod + ")";
+      deltaBtn.title = "Mostrar/Ocultar panel visual Volumen Delta (MA " + cfg.volMaPeriod + ")";
+    }
   }
 
   function applyVisualPaneLayout() {
@@ -4887,9 +4896,19 @@
 
     bindToggle("btnToggleEMA", () => showEMA, v => { showEMA = v; });
     bindToggle("btnToggleIMB", () => showIMB, v => { showIMB = v; });
-    bindToggle("btnToggleRSI", () => showRSI, v => { showRSI = v; });
-    bindToggle("btnToggleStoch", () => showStoch, v => { showStoch = v; });
-    bindToggle("btnToggleDelta", () => showVolDelta, v => { showVolDelta = v; });
+    // Paneles visuales configurables: el botón del menú y la ✕ del panel
+    // comparten el mismo estado persistido (localStorage).
+    [
+      ["btnToggleRSI", "rsi"],
+      ["btnToggleStoch", "stoch"],
+      ["btnToggleDelta", "delta"]
+    ].forEach(([id, kind]) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        setVisualIndicatorVisible(kind, !indUiState.show[kind]);
+      });
+    });
 
     // 6. Botones rápidos de voz (dinámicos para el activo seleccionado)
     document.querySelectorAll("[data-cp-q]").forEach(btn => {
