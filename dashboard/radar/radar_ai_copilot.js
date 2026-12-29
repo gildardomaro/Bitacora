@@ -237,9 +237,59 @@
   let showEQ = true;
   let showEMA = true;
   let showIMB = true;
-  let showRSI = true;
-  let showStoch = true;
-  let showVolDelta = true;
+
+  // Paneles visuales configurables (estilo TradingView):
+  // visibilidad, altura independiente y parámetros persistidos por navegador.
+  const IND_UI_KEY = "maro_radar_ind_ui_v1";
+  const IND_UI_ORDER = ["rsi", "stoch", "delta"];
+  const IND_UI_META = {
+    rsi: { title: "RSI", color: "#a78bfa", btnId: "btnToggleRSI", icon: "📉" },
+    stoch: { title: "Estocástico", color: "#22d3ee", btnId: "btnToggleStoch", icon: "📈" },
+    delta: { title: "Volumen", color: "#00e676", btnId: "btnToggleDelta", icon: "📊" }
+  };
+  function indDefaultPaneHeight() {
+    return (typeof window !== "undefined" && window.innerWidth <= 720) ? 48 : 76;
+  }
+  function indDefaultConfig() {
+    const mod = window.MARO_CHART_INDICATORS;
+    if (mod && mod.DEFAULT_CONFIG) return Object.assign({}, mod.DEFAULT_CONFIG);
+    return {
+      rsiPeriod: 14, rsiOverbought: 70, rsiOversold: 30,
+      stochPeriod: 14, stochSmoothK: 3, stochSmoothD: 3,
+      stochOverbought: 80, stochOversold: 20,
+      volMaPeriod: 20, volShowMa: true, volShowCum: true
+    };
+  }
+  function loadIndUiState() {
+    const h = indDefaultPaneHeight();
+    const cfg = indDefaultConfig();
+    const state = {
+      show: { rsi: true, stoch: true, delta: true },
+      heights: { rsi: h, stoch: h, delta: h },
+      config: cfg
+    };
+    try {
+      const raw = JSON.parse(localStorage.getItem(IND_UI_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        IND_UI_ORDER.forEach((k) => {
+          if (raw.show && typeof raw.show[k] === "boolean") state.show[k] = raw.show[k];
+          const hv = Number(raw.heights && raw.heights[k]);
+          if (isFinite(hv) && hv >= 40) state.heights[k] = Math.min(360, Math.round(hv));
+        });
+        if (raw.config && typeof raw.config === "object") {
+          const mod = window.MARO_CHART_INDICATORS;
+          state.config = mod && mod.mergeConfig
+            ? mod.mergeConfig(Object.assign({}, cfg, raw.config))
+            : Object.assign({}, cfg, raw.config);
+        }
+      }
+    } catch (_) {}
+    return state;
+  }
+  const indUiState = loadIndUiState();
+  let showRSI = indUiState.show.rsi;
+  let showStoch = indUiState.show.stoch;
+  let showVolDelta = indUiState.show.delta;
   let isChartExpanded = false;
   let isLoadingOlder = false;
   let hasMoreHistory = true;
@@ -257,7 +307,15 @@
 
   function getChartIndicatorsConfig() {
     if (!window.MARO_CHART_INDICATORS) return null;
-    return window.MARO_CHART_INDICATORS.mergeConfig(window.MARO_IND_CONFIG || {});
+    return window.MARO_CHART_INDICATORS.mergeConfig(
+      Object.assign({}, window.MARO_IND_CONFIG || {}, indUiState.config || {})
+    );
+  }
+
+  function saveIndUiState() {
+    try {
+      localStorage.setItem(IND_UI_KEY, JSON.stringify(indUiState));
+    } catch (_) {}
   }
 
   // Sanitizador estricto: elimina cualquier mención del nombre del usuario o de OANDA
@@ -449,17 +507,108 @@
     .cp-trend-bar .cp-tf-badge { flex: none; min-width: 46px; padding: 3px 9px; }
     .cp-trend-bar-meta { margin-left: auto; font-size: 10px; color: #94a3b8; }
     .cp-visual-panels {
+      display: flex;
+      flex-direction: column;
       flex: 0 0 auto;
-      height: 228px;
       background: #070a10;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 10px;
       overflow: hidden;
     }
-    .cp-visual-panels canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
+    .cp-vp-pane {
+      position: relative;
+      flex: 0 0 auto;
+      min-height: 40px;
+      background: #070a10;
+      overflow: visible;
+    }
+    .cp-vp-pane + .cp-vp-pane { border-top: 1px solid rgba(255, 255, 255, 0.09); }
+    .cp-vp-pane canvas { display: block; width: 100%; height: 100%; }
+    .cp-vp-head {
+      position: absolute; top: 3px; left: 7px; right: 62px; z-index: 3;
+      display: flex; align-items: center; gap: 5px;
+      pointer-events: none; white-space: nowrap; overflow: hidden;
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.1;
+      color: #cbd5e1; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+    .cp-vp-dot {
+      width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto;
+      box-shadow: 0 0 6px currentColor;
+    }
+    .cp-vp-title { font-weight: 700; color: #e2e8f0; }
+    .cp-vp-param { color: #94a3b8; font-weight: 400; margin-left: 3px; }
+    .cp-vp-values { color: #94a3b8; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; }
+    .cp-vp-tools { position: absolute; top: 2px; right: 3px; z-index: 4; display: flex; gap: 1px; }
+    .cp-vp-btn {
+      width: 22px; height: 20px; padding: 0; display: grid; place-items: center;
+      background: rgba(8, 12, 20, 0.72); border: 1px solid transparent; border-radius: 5px;
+      color: #94a3b8; font: 600 12px 'JetBrains Mono', monospace; cursor: pointer;
+    }
+    .cp-vp-btn:hover {
+      color: #fff; border-color: rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.12);
+    }
+    .cp-vp-btn[data-act="remove"]:hover {
+      color: #ff8fa3; border-color: rgba(255, 51, 102, 0.5); background: rgba(255, 51, 102, 0.12);
+    }
+    .cp-vp-resize {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 7px;
+      cursor: ns-resize; z-index: 6; touch-action: none;
+    }
+    .cp-vp-resize::after {
+      content: ""; position: absolute; left: 50%; bottom: 1px; width: 28px; height: 2px;
+      margin-left: -14px; border-radius: 2px; background: rgba(148, 163, 184, 0.28);
+      opacity: 0; transition: opacity 0.15s ease;
+    }
+    .cp-vp-pane:hover .cp-vp-resize::after,
+    .cp-vp-pane.resizing .cp-vp-resize::after { opacity: 1; background: rgba(0, 240, 255, 0.78); }
+    .cp-vp-pane.resizing { z-index: 7; }
+    .cp-ind-settings-overlay {
+      position: fixed; inset: 0; z-index: 100010; display: none;
+      align-items: center; justify-content: center; padding: 14px;
+      background: rgba(2, 6, 12, 0.72); backdrop-filter: blur(4px);
+    }
+    .cp-ind-settings-overlay.open { display: flex; }
+    .cp-ind-settings-card {
+      width: min(390px, 100%); max-height: calc(100dvh - 28px); overflow: auto;
+      background: linear-gradient(180deg, #0c1422, #070b12);
+      border: 1px solid rgba(0, 240, 255, 0.35); border-radius: 14px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7); color: #e2e8f0;
+      font-family: 'Outfit', sans-serif;
+    }
+    .cp-ind-settings-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-weight: 700; font-size: 14px;
+    }
+    .cp-ind-settings-head button {
+      background: transparent; border: 0; color: #94a3b8; font-size: 16px;
+      cursor: pointer; padding: 2px 6px; border-radius: 6px;
+    }
+    .cp-ind-settings-head button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .cp-ind-settings-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+    .cp-ind-setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: #cbd5e1;
+    }
+    .cp-ind-setting-row input[type="number"] {
+      width: 90px; background: rgba(255, 255, 255, 0.04); color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px;
+      padding: 6px 8px; font: 12px 'JetBrains Mono', monospace; outline: none;
+    }
+    .cp-ind-setting-row input[type="number"]:focus { border-color: #00f0ff; }
+    .cp-ind-setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #00f0ff; }
+    .cp-ind-settings-foot {
+      display: flex; gap: 8px; justify-content: flex-end; padding: 10px 14px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .cp-ind-settings-foot button {
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1; border-radius: 8px; padding: 7px 12px; cursor: pointer;
+      font: 600 12px 'Outfit', sans-serif;
+    }
+    .cp-ind-settings-foot button:hover { color: #fff; border-color: rgba(0, 240, 255, 0.45); }
+    .cp-ind-settings-foot button.primary {
+      background: rgba(0, 240, 255, 0.14); border-color: rgba(0, 240, 255, 0.5); color: #9beeff;
     }
     .copilot-pills {
       display: flex;
@@ -1111,9 +1260,7 @@
               <div id="cp_lw_chart"></div>
               <canvas id="cp_smc_canvas"></canvas>
             </div>
-            <div class="cp-visual-panels" id="cpVisualPanels" title="Paneles visuales: RSI, Estocástico y Volumen Delta">
-              <canvas id="cp_ind_canvas"></canvas>
-            </div>
+            <div class="cp-visual-panels" id="cpVisualPanels" title="Paneles visuales: RSI, Estocástico y Volumen Delta"></div>
           </div>
 
         </div>
@@ -1956,7 +2103,13 @@
         }
         .cp-leg-pill { padding: 2px 4px; gap: 2px; border-radius: 4px; }
         .cp-leg-pill span:last-child { display: none; }
-        .cp-visual-panels { height: 140px !important; border-radius: 8px; }
+        .cp-visual-panels { height: auto !important; min-height: 0 !important; border-radius: 8px; }
+        .cp-vp-head { font-size: 9.5px; right: 66px; }
+        .cp-vp-btn { width: 26px; height: 24px; font-size: 13px; }
+        .cp-vp-resize { height: 14px; }
+        .cp-vp-resize::after { bottom: 2px; width: 36px; margin-left: -18px; height: 3px; opacity: 0.55; }
+        .cp-ind-setting-row input[type="number"] { font-size: 16px; min-height: 38px; }
+        .cp-ind-settings-foot button { min-height: 38px; }
 
         .pro-osc-strip {
           display: flex !important;
@@ -3304,43 +3457,331 @@
   // =========================================================================
   // PANELES VISUALES SINCRONIZADOS (RSI, ESTOCÁSTICO, VOLUMEN DELTA)
   // =========================================================================
+  const IND_SETTINGS_DEFS = {
+    rsi: [
+      { key: "rsiPeriod", label: "Periodo RSI", type: "number", min: 1, max: 200, step: 1 },
+      { key: "rsiOverbought", label: "Nivel de sobrecompra", type: "number", min: 50, max: 100, step: 1 },
+      { key: "rsiOversold", label: "Nivel de sobreventa", type: "number", min: 0, max: 50, step: 1 }
+    ],
+    stoch: [
+      { key: "stochPeriod", label: "Periodo %K", type: "number", min: 1, max: 200, step: 1 },
+      { key: "stochSmoothK", label: "Suavizado %K", type: "number", min: 1, max: 50, step: 1 },
+      { key: "stochSmoothD", label: "Suavizado %D", type: "number", min: 1, max: 50, step: 1 },
+      { key: "stochOverbought", label: "Nivel de sobrecompra", type: "number", min: 50, max: 100, step: 1 },
+      { key: "stochOversold", label: "Nivel de sobreventa", type: "number", min: 0, max: 50, step: 1 }
+    ],
+    delta: [
+      { key: "volMaPeriod", label: "Periodo media de volumen", type: "number", min: 1, max: 200, step: 1 },
+      { key: "volShowMa", label: "Mostrar media de volumen", type: "checkbox" },
+      { key: "volShowCum", label: "Mostrar delta acumulado", type: "checkbox" }
+    ]
+  };
+  let indSettingsKind = "rsi";
+
   function syncVisualPanelsSize() {
-    const panel = document.getElementById("cpVisualPanels");
-    const canvas = document.getElementById("cp_ind_canvas");
-    if (!panel || !canvas) return;
-    const w = panel.clientWidth || 0;
-    const h = panel.clientHeight || 0;
-    if (w > 0 && h > 0 && (canvas.width !== w || canvas.height !== h)) {
-      canvas.width = w;
-      canvas.height = h;
+    // El tamaño de cada panel se sincroniza dentro de drawVisualPanels().
+  }
+
+  function indLastValid(arr) {
+    if (!Array.isArray(arr)) return null;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (arr[i] != null && isFinite(arr[i])) return arr[i];
     }
+    return null;
+  }
+
+  function indFmtNum(v) {
+    if (v == null || !isFinite(v)) return "--";
+    const abs = Math.abs(v);
+    const sign = v > 0 ? "+" : "";
+    if (abs >= 1e9) return sign + (v / 1e9).toFixed(2) + "B";
+    if (abs >= 1e6) return sign + (v / 1e6).toFixed(2) + "M";
+    if (abs >= 1e3) return sign + (v / 1e3).toFixed(1) + "K";
+    if (abs >= 100) return sign + v.toFixed(0);
+    if (abs >= 10) return sign + v.toFixed(1);
+    return sign + v.toFixed(2);
+  }
+
+  function syncVisualMenuState() {
+    IND_UI_ORDER.forEach((kind) => {
+      const meta = IND_UI_META[kind];
+      const btn = meta && document.getElementById(meta.btnId);
+      if (btn) btn.classList.toggle("active", Boolean(indUiState.show[kind]));
+    });
+    showRSI = Boolean(indUiState.show.rsi);
+    showStoch = Boolean(indUiState.show.stoch);
+    showVolDelta = Boolean(indUiState.show.delta);
+  }
+
+  function updateIndMenuLabels() {
+    const cfg = indDefaultConfig();
+    const rsiBtn = document.getElementById("btnToggleRSI");
+    const stochBtn = document.getElementById("btnToggleStoch");
+    const deltaBtn = document.getElementById("btnToggleDelta");
+    if (rsiBtn) rsiBtn.textContent = "📉 RSI (" + cfg.rsiPeriod + ")";
+    if (stochBtn) stochBtn.textContent = "📈 Estocástico (" + cfg.stochPeriod + "," + cfg.stochSmoothK + "," + cfg.stochSmoothD + ")";
+    if (deltaBtn) deltaBtn.textContent = "📊 Volumen Δ (MA " + cfg.volMaPeriod + ")";
+  }
+
+  function applyVisualPaneLayout() {
+    const panel = document.getElementById("cpVisualPanels");
+    if (!panel) return;
+    let any = false;
+    IND_UI_ORDER.forEach((kind) => {
+      const pane = panel.querySelector('.cp-vp-pane[data-ind="' + kind + '"]');
+      if (!pane) return;
+      const visible = Boolean(indUiState.show[kind]);
+      pane.style.display = visible ? "" : "none";
+      if (visible) {
+        any = true;
+        const h = Math.max(40, Math.min(360, Number(indUiState.heights[kind]) || indDefaultPaneHeight()));
+        indUiState.heights[kind] = h;
+        pane.style.height = h + "px";
+      }
+    });
+    panel.style.display = any ? "" : "none";
+  }
+
+  function setVisualIndicatorVisible(kind, visible) {
+    if (!IND_UI_META[kind]) return;
+    indUiState.show[kind] = Boolean(visible);
+    saveIndUiState();
+    syncVisualMenuState();
+    applyVisualPaneLayout();
+    if (_syncCanvasSizeFn) _syncCanvasSizeFn();
+    else requestAnimationFrame(drawSmcOverlay);
+  }
+
+  function initVisualIndicatorUI() {
+    const panel = document.getElementById("cpVisualPanels");
+    if (!panel || panel.dataset.indUiReady === "1") return;
+    panel.dataset.indUiReady = "1";
+    panel.innerHTML = "";
+    IND_UI_ORDER.forEach((kind) => {
+      const meta = IND_UI_META[kind];
+      const pane = document.createElement("div");
+      pane.className = "cp-vp-pane";
+      pane.dataset.ind = kind;
+      pane.innerHTML =
+        '<canvas class="cp-vp-canvas"></canvas>' +
+        '<div class="cp-vp-head">' +
+          '<span class="cp-vp-dot" style="background:' + meta.color + ';color:' + meta.color + '"></span>' +
+          '<span class="cp-vp-title"></span>' +
+          '<span class="cp-vp-values"></span>' +
+        '</div>' +
+        '<div class="cp-vp-tools">' +
+          '<button type="button" class="cp-vp-btn" data-act="settings" title="Configuración de ' + meta.title + '" aria-label="Configuración de ' + meta.title + '">⚙</button>' +
+          '<button type="button" class="cp-vp-btn" data-act="remove" title="Eliminar ' + meta.title + ' del gráfico" aria-label="Eliminar ' + meta.title + '">✕</button>' +
+        '</div>' +
+        '<div class="cp-vp-resize" title="Arrastra para cambiar el tamaño"></div>';
+      panel.appendChild(pane);
+
+      pane.addEventListener("click", (ev) => {
+        const btn = ev.target.closest(".cp-vp-btn");
+        if (!btn) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const act = btn.getAttribute("data-act");
+        if (act === "remove") setVisualIndicatorVisible(kind, false);
+        else if (act === "settings") openIndSettings(kind);
+      });
+
+      const handle = pane.querySelector(".cp-vp-resize");
+      if (handle) {
+        handle.addEventListener("pointerdown", (ev) => {
+          if (ev.button != null && ev.button !== 0) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const startY = ev.clientY;
+          const startH = pane.offsetHeight;
+          pane.classList.add("resizing");
+          try { handle.setPointerCapture(ev.pointerId); } catch (_) {}
+          const onMove = (mv) => {
+            const dy = mv.clientY - startY;
+            const nextH = Math.max(40, Math.min(360, Math.round(startH + dy)));
+            indUiState.heights[kind] = nextH;
+            pane.style.height = nextH + "px";
+            drawVisualPanels();
+          };
+          const onUp = () => {
+            pane.classList.remove("resizing");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+            try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
+            saveIndUiState();
+            drawVisualPanels();
+          };
+          window.addEventListener("pointermove", onMove, { passive: false });
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+      }
+    });
+    syncVisualMenuState();
+    updateIndMenuLabels();
+    applyVisualPaneLayout();
+  }
+
+  function updateVisualPaneLegends() {
+    const panel = document.getElementById("cpVisualPanels");
+    if (!panel || !chartIndAnalysis) return;
+    const cfg = chartIndAnalysis.config || indDefaultConfig();
+    const setLegend = (kind, titleHtml, values) => {
+      const pane = panel.querySelector('.cp-vp-pane[data-ind="' + kind + '"]');
+      if (!pane) return;
+      const t = pane.querySelector(".cp-vp-title");
+      const v = pane.querySelector(".cp-vp-values");
+      if (t) t.innerHTML = titleHtml;
+      if (v) v.textContent = values;
+    };
+    const rsiLast = indLastValid(chartIndAnalysis.rsi);
+    setLegend("rsi",
+      'RSI<span class="cp-vp-param">' + cfg.rsiPeriod + '</span>',
+      rsiLast == null ? "--" : rsiLast.toFixed(1)
+    );
+    const kLast = indLastValid(chartIndAnalysis.stoch && chartIndAnalysis.stoch.k);
+    const dLast = indLastValid(chartIndAnalysis.stoch && chartIndAnalysis.stoch.d);
+    setLegend("stoch",
+      'Estocástico<span class="cp-vp-param">' + cfg.stochPeriod + " " + cfg.stochSmoothK + " " + cfg.stochSmoothD + '</span>',
+      "%K " + (kLast == null ? "--" : kLast.toFixed(1)) + " · %D " + (dLast == null ? "--" : dLast.toFixed(1))
+    );
+    const d = chartIndAnalysis.delta || {};
+    const lastIdx = Math.max(0, (chartCandles || []).length - 1);
+    const lastDelta = d.deltas && d.deltas.length ? d.deltas[lastIdx] : 0;
+    const lastCum = d.cumulative && d.cumulative.length ? d.cumulative[lastIdx] : 0;
+    const src = d.hasRealVolume ? "tick vol" : "proxy rango";
+    let volVals = "Δ " + indFmtNum(lastDelta);
+    if (cfg.volShowCum !== false) volVals += " · Acum " + indFmtNum(lastCum);
+    volVals += " · " + src;
+    setLegend("delta",
+      'Volumen<span class="cp-vp-param">Δ · MA ' + cfg.volMaPeriod + '</span>',
+      volVals
+    );
+  }
+
+  function recomputeVisualIndicators() {
+    if (!window.MARO_CHART_INDICATORS || !chartCandles || !chartCandles.length) return;
+    try {
+      const cfg = getChartIndicatorsConfig();
+      chartIndAnalysis = cfg ? window.MARO_CHART_INDICATORS.compute(chartCandles, cfg) : null;
+    } catch (err) {
+      console.warn("No se pudieron recalcular los paneles visuales:", err);
+    }
+    updateIndMenuLabels();
+    if (_syncCanvasSizeFn) _syncCanvasSizeFn();
+    else requestAnimationFrame(drawSmcOverlay);
+  }
+
+  function closeIndSettings() {
+    const ov = document.getElementById("cpIndSettingsOverlay");
+    if (ov) ov.classList.remove("open");
+  }
+
+  function applyIndSettings() {
+    const ov = document.getElementById("cpIndSettingsOverlay");
+    if (!ov) return;
+    const defs = IND_SETTINGS_DEFS[indSettingsKind] || [];
+    defs.forEach((f) => {
+      const input = ov.querySelector('[data-ind-field="' + f.key + '"]');
+      if (!input) return;
+      if (f.type === "checkbox") {
+        indUiState.config[f.key] = Boolean(input.checked);
+      } else {
+        let val = Number(input.value);
+        if (!isFinite(val)) val = Number(indDefaultConfig()[f.key] || 1);
+        if (f.min != null) val = Math.max(f.min, val);
+        if (f.max != null) val = Math.min(f.max, val);
+        indUiState.config[f.key] = Math.round(val);
+      }
+    });
+    const mod = window.MARO_CHART_INDICATORS;
+    indUiState.config = mod && mod.mergeConfig
+      ? mod.mergeConfig(Object.assign({}, indDefaultConfig(), indUiState.config))
+      : indUiState.config;
+    saveIndUiState();
+    closeIndSettings();
+    recomputeVisualIndicators();
+  }
+
+  function openIndSettings(kind) {
+    if (!IND_UI_META[kind]) return;
+    indSettingsKind = kind;
+    let ov = document.getElementById("cpIndSettingsOverlay");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "cpIndSettingsOverlay";
+      ov.className = "cp-ind-settings-overlay";
+      ov.innerHTML =
+        '<div class="cp-ind-settings-card" role="dialog" aria-modal="true" aria-labelledby="cpIndSettingsTitle">' +
+          '<div class="cp-ind-settings-head"><span id="cpIndSettingsTitle">Configuración</span>' +
+            '<button type="button" id="cpIndSettingsClose" aria-label="Cerrar">✕</button></div>' +
+          '<div class="cp-ind-settings-body" id="cpIndSettingsBody"></div>' +
+          '<div class="cp-ind-settings-foot">' +
+            '<button type="button" id="cpIndSettingsReset">Restaurar</button>' +
+            '<button type="button" class="primary" id="cpIndSettingsApply">Aplicar</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      ov.addEventListener("click", (ev) => { if (ev.target === ov) closeIndSettings(); });
+      ov.querySelector("#cpIndSettingsClose").addEventListener("click", closeIndSettings);
+      ov.querySelector("#cpIndSettingsReset").addEventListener("click", () => {
+        const defaults = indDefaultConfig();
+        const defs = IND_SETTINGS_DEFS[indSettingsKind] || [];
+        defs.forEach((f) => {
+          const input = ov.querySelector('[data-ind-field="' + f.key + '"]');
+          if (!input) return;
+          if (f.type === "checkbox") input.checked = Boolean(defaults[f.key]);
+          else input.value = defaults[f.key];
+        });
+      });
+      ov.querySelector("#cpIndSettingsApply").addEventListener("click", applyIndSettings);
+      ov.addEventListener("click", (ev) => { ev.stopPropagation(); });
+    }
+    const meta = IND_UI_META[kind];
+    const title = ov.querySelector("#cpIndSettingsTitle");
+    if (title) title.textContent = "Configuración · " + meta.title;
+    const body = ov.querySelector("#cpIndSettingsBody");
+    if (body) {
+      const cfg = getChartIndicatorsConfig() || indDefaultConfig();
+      body.innerHTML = (IND_SETTINGS_DEFS[kind] || []).map((f) => {
+        const id = "cpIndField_" + f.key;
+        if (f.type === "checkbox") {
+          return '<label class="cp-ind-setting-row" for="' + id + '"><span>' + f.label + '</span>' +
+            '<input type="checkbox" id="' + id + '" data-ind-field="' + f.key + '"' + (cfg[f.key] !== false ? " checked" : "") + '></label>';
+        }
+        const val = cfg[f.key] != null ? cfg[f.key] : indDefaultConfig()[f.key];
+        return '<label class="cp-ind-setting-row" for="' + id + '"><span>' + f.label + '</span>' +
+          '<input type="number" id="' + id + '" data-ind-field="' + f.key + '" value="' + val + '"' +
+          (f.min != null ? ' min="' + f.min + '"' : '') +
+          (f.max != null ? ' max="' + f.max + '"' : '') +
+          ' step="' + (f.step || 1) + '"></label>';
+      }).join("");
+    }
+    ov.classList.add("open");
   }
 
   function drawVisualPanels() {
     const panel = document.getElementById("cpVisualPanels");
-    const canvas = document.getElementById("cp_ind_canvas");
-    if (!panel || !canvas) return;
-    const showAny = showRSI || showStoch || showVolDelta;
-    panel.style.display = showAny ? "" : "none";
-    if (!showAny) return;
-    syncVisualPanelsSize();
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!panel) return;
+    if (panel.dataset.indUiReady !== "1") initVisualIndicatorUI();
+    applyVisualPaneLayout();
+    const kinds = IND_UI_ORDER.filter((k) => indUiState.show[k]);
+    if (!kinds.length) return;
     const mod = window.MARO_CHART_INDICATORS;
-    if (!mod || !chartIndAnalysis || !chartCandles.length || !tvChart || !canvas.width || !canvas.height) {
-      ctx.clearRect(0, 0, canvas.width || 0, canvas.height || 0);
-      return;
-    }
+    if (!mod || !chartIndAnalysis || !chartCandles.length || !tvChart) return;
     const ts = tvChart.timeScale();
     const vr = ts.getVisibleLogicalRange();
     const lastIdx = chartCandles.length - 1;
+    const panelW = panel.clientWidth || 0;
+    if (!panelW) return;
     let spacing = 9;
     const xLast = lastIdx >= 0 ? ts.timeToCoordinate(chartCandles[lastIdx].time) : null;
     if (xLast !== null && xLast !== undefined && lastIdx >= 1) {
       const xPrev = ts.timeToCoordinate(chartCandles[lastIdx - 1].time);
       if (xPrev !== null && xPrev !== undefined && xLast > xPrev) spacing = xLast - xPrev;
     } else if (vr && vr.to > vr.from) {
-      spacing = canvas.width / (vr.to - vr.from);
+      spacing = panelW / (vr.to - vr.from);
     }
     const xForIndex = (idx) => {
       if (idx >= 0 && idx <= lastIdx) {
@@ -3353,21 +3794,39 @@
       if (vr) return (idx - vr.from) * spacing;
       return null;
     };
-    try {
-      mod.drawAll(ctx, {
-        width: canvas.width,
-        height: canvas.height,
-        analysis: chartIndAnalysis,
-        candles: chartCandles,
-        show: { rsi: showRSI, stoch: showStoch, delta: showVolDelta },
-        rightEdge: canvas.width - 70,
-        xForIndex,
-        visibleFrom: vr ? Math.floor(vr.from) : null,
-        visibleTo: vr ? Math.ceil(vr.to) : null
-      });
-    } catch (err) {
-      console.warn("No se pudieron dibujar los paneles visuales:", err);
-    }
+
+    kinds.forEach((kind) => {
+      const pane = panel.querySelector('.cp-vp-pane[data-ind="' + kind + '"]');
+      if (!pane) return;
+      const canvas = pane.querySelector("canvas");
+      if (!canvas) return;
+      const w = pane.clientWidth || panelW;
+      const h = pane.clientHeight || 0;
+      if (!w || !h) return;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      try {
+        mod.drawAll(ctx, {
+          width: w,
+          height: h,
+          analysis: chartIndAnalysis,
+          candles: chartCandles,
+          show: { rsi: kind === "rsi", stoch: kind === "stoch", delta: kind === "delta" },
+          rightEdge: w - 70,
+          xForIndex,
+          visibleFrom: vr ? Math.floor(vr.from) : null,
+          visibleTo: vr ? Math.ceil(vr.to) : null,
+          noTitles: true
+        });
+      } catch (err) {
+        console.warn("No se pudieron dibujar los paneles visuales:", err);
+      }
+    });
+    updateVisualPaneLegends();
   }
 
   function getRadarSourceAssets() {
