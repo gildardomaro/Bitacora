@@ -332,9 +332,9 @@ kbd {
 
 /* ============================== RENDIMIENTO MENSUAL ============================== */
 
-.monthly-card { display: flex; flex-direction: column; }
+.monthly-card { display: flex; flex-direction: column; align-self: start; }
 
-.months { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; }
+.months { display: flex; flex-direction: column; gap: 8px; }
 
 .month-row {
   display: grid; grid-template-columns: 48px minmax(0, 1fr) 66px;
@@ -378,7 +378,7 @@ kbd {
 
 .months-foot {
   display: flex; flex-wrap: wrap; gap: 4px 14px;
-  border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px;
+  border-top: 1px solid var(--line); margin-top: 10px; padding-top: 9px;
   font-size: 10.5px; color: var(--txt-3);
 }
 .months-foot b { font-family: var(--mono); font-weight: 600; }

@@ -789,10 +789,12 @@
     const byStrat = new Map();
     const byDow = new Map();
     for (const t of baseTrades()) {
-      const s = byStrat.get(stratOf(t)) || { p: 0, n: 0 };
+      // Usar la misma clave (incluye notas personalizadas) para leer y guardar.
+      const key = stratOf(t);
+      const s = byStrat.get(key) || { p: 0, n: 0 };
       s.p += t.profit;
       s.n++;
-      byStrat.set(t.strategy, s);
+      byStrat.set(key, s);
 
       const d = WEEKDAYS[new Date(t.date + "T12:00:00").getDay()];
       const w = byDow.get(d) || 0;
@@ -1531,9 +1533,29 @@
           history: state.co.history.slice(-6),
         }),
       });
-      const data = await r.json();
+      const raw = await r.text();
+      let data = null;
+      try {
+        data = JSON.parse(raw);
+      } catch (_) {
+        data = null;
+      }
       clearInterval(timer);
       typing.remove();
+
+      if (!data || typeof data !== "object") {
+        const snippet = String(raw || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220);
+        const expired = r.status === 504 || r.status === 502 || /an error occurred|timed? out/i.test(snippet);
+        coAppend(
+          "bot",
+          "<p><strong>El agente no respondió a tiempo o devolvió una respuesta inválida.</strong></p>" +
+            "<p><small>HTTP " + r.status + " · " + esc(snippet || "respuesta vacía") + "</small></p>" +
+            (expired ? '<p><small>El análisis pudo tardar más que el límite del servidor. Intenta de nuevo o usa el modo Rápido.</small></p>' : "") +
+            '<div class="chips"><button class="chip" data-q="' + esc(message) + '">↻ Reintentar</button></div>',
+          { err: true }
+        );
+        return;
+      }
 
       if (!r.ok || !data.success) {
         coAppend(
@@ -1949,7 +1971,13 @@
     const box = $("#botExpertsGrid");
     if (!box) return;
     fetch("/api/agent?action=bot_experts", { cache: "no-store" })
-      .then((r) => r.json())
+      .then((r) => r.text().then((txt) => {
+        try {
+          return JSON.parse(txt);
+        } catch (_) {
+          throw new Error("respuesta no JSON del agente (HTTP " + r.status + ")");
+        }
+      }))
       .then((data) => {
         if (!data || !data.success || !Array.isArray(data.bots)) {
           throw new Error((data && data.error) || "sin datos");
