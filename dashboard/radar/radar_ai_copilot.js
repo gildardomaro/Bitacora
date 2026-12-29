@@ -1850,11 +1850,19 @@
       .aura-dots i:nth-child(3) { animation-delay: .3s; }
 
       .aura-bubble { position: absolute; right: 120px; bottom: 136px; width: 238px;
-        pointer-events: auto; cursor: pointer;
+        pointer-events: none; cursor: pointer;
         background: linear-gradient(180deg, rgba(13,20,32,.98), rgba(8,12,20,.98));
         border: 1px solid rgba(0,229,255,.32); border-radius: 14px; padding: 11px 13px;
         box-shadow: 0 18px 46px rgba(0,0,0,.55);
+        opacity: 0; transform: translateY(8px);
         transition: opacity .2s ease, transform .2s ease; }
+      .aura:hover .aura-bubble:not(.hide),
+      .aura:focus-within .aura-bubble:not(.hide) {
+        opacity: 1; transform: translateY(0); pointer-events: auto;
+      }
+      #cpFloatAgent.cpf-open .aura-bubble {
+        opacity: 0 !important; pointer-events: none !important;
+      }
       .aura-bubble::after { content: ""; position: absolute; right: -13px; bottom: 28px;
         border: 6px solid transparent; border-left-color: rgba(0,229,255,.32); }
       .aura-bubble strong { display: flex; align-items: center; gap: 6px; font-size: 12px;
@@ -1863,7 +1871,7 @@
         box-shadow: 0 0 8px #00e676; }
       .aura-bubble p { font-size: 11.5px; line-height: 1.45; color: #b6cede; margin: 0; }
       .aura-bubble em { display: block; margin-top: 6px; font-style: normal; font-size: 10px; color: #00e5ff; }
-      .aura-bubble.hide, #cpFloatAgent.cpf-open .aura-bubble { opacity: 0; transform: translateY(8px); pointer-events: none; }
+      .aura-bubble.hide { opacity: 0; transform: translateY(8px); pointer-events: none; }
       #cpFloatAgent.cpf-news .aura-bubble:not(.hide) strong i { animation: aura-dot 1s infinite; }
 
       @keyframes aura-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
