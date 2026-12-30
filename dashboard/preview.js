@@ -273,7 +273,10 @@
     return ok;
   }
 
+  let notesSyncing = false;
   async function syncNotes() {
+    if (notesSyncing) return;
+    notesSyncing = true;
     try {
       const r = await fetch("/api/notes", { cache: "no-store" });
       if (!r.ok) return;
@@ -313,7 +316,10 @@
       } catch (_) {}
       savePending(pending);
       renderTable();
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      notesSyncing = false;
+    }
   }
 
   async function saveNote(ticket, text) {
@@ -966,7 +972,7 @@
     $("#dSave").onclick = async () => {
       const ok = await saveNote(t.ticket, $("#dNote").value);
       const s = $("#dSaved");
-      s.textContent = ok ? "✓ guardado" : "⚠ guardado solo en este navegador";
+      s.textContent = ok ? "✓ guardado" : "⚠ guardado en este navegador · se sincronizará al reconectar";
       s.style.color = ok ? "" : "#f59e0b";
       s.style.opacity = "1";
       setTimeout(() => (s.style.opacity = "0"), ok ? 1400 : 3200);
@@ -2054,6 +2060,13 @@
     coRenderContext();
     coWelcome();
     syncNotes();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncNotes();
+    });
+    window.addEventListener("online", syncNotes);
+    setInterval(() => {
+      if (!document.hidden) syncNotes();
+    }, 60000);
 
     setVoice(loadVoicePref(), false);
     if ("speechSynthesis" in window) {
