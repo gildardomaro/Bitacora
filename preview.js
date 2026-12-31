@@ -682,41 +682,84 @@
   /* Rendimiento mensual                                                */
   /* ================================================================== */
 
-  function monthlySeries() {
-    // Se calcula con las operaciones de la cuenta seleccionada (no con el
-    // monthly_analytics global, que solo describe la cuenta histórica).
-    const list = baseTrades();
-    const cs = listaCuentas();
-    let base;
-    if (!state.account || state.account === "ALL") {
-      base = cs.reduce((s, c) => s + Number(c.base_capital || 1000), 0) || 1000;
-    } else {
-      const meta = cs.filter((c) => c.clave === state.account)[0] || {};
-      base = Number(meta.base_capital || 1000);
-    }
+  /* Capital inicial del mes cuando no se puede encadenar desde el mes anterior. */
+  const CAPITAL_INICIAL_MES = {
+    PEPPERSTONE: { "2026-02": 100, "2026-05": 250, "2026-10": 3000 },
+  };
+  /* Meses que no se muestran para la cuenta (diciembre real: se operó solo la demo). */
+  const MESES_OMITIDOS = {
+    PEPPERSTONE: ["2026-12"],
+  };
 
+  function redondo2(v) { return Math.round(v * 100) / 100; }
+
+  /* Rendimiento mensual de una cuenta: cada % se calcula sobre el capital inicial del mes. */
+  function seriePorCuenta(clave, list, baseCapital) {
+    const fuente = (DATA.monthly_analytics || {})[clave];
+    const capIni = CAPITAL_INICIAL_MES[clave] || {};
+    const omitidos = MESES_OMITIDOS[clave] || [];
+    /* Resultado mensual oficial (incluye comisión y swap) cuando la cuenta lo tiene. */
+    const oficial = new Map();
+    if (fuente && Array.isArray(fuente.monthly_series)) {
+      for (const s of fuente.monthly_series) {
+        oficial.set(s.month, { profit: Number(s.profit_usd || 0), ops: Number(s.total_trades || 0) });
+      }
+    }
     const map = new Map();
     for (const t of list) {
       const m = String(t.date || "").slice(0, 7);
-      if (!/^\d{4}-\d{2}$/.test(m)) continue;
-      const e = map.get(m) || { month: m, profit_usd: 0, total_trades: 0 };
-      e.profit_usd += Number(t.profit || 0);
-      e.total_trades += 1;
+      if (!/^\d{4}-\d{2}$/.test(m) || omitidos.includes(m) || oficial.has(m)) continue;
+      const e = map.get(m) || { profit: 0, ops: 0 };
+      e.profit += Number(t.profit || 0);
+      e.ops += 1;
       map.set(m, e);
     }
+    for (const [m, v] of oficial) if (!omitidos.includes(m)) map.set(m, v);
 
-    const series = [...map.values()]
+    let bal = null;
+    return [...map.keys()].sort().map((m) => {
+      if (capIni[m] != null) bal = capIni[m];
+      if (bal == null) bal = baseCapital;
+      const inicio = bal;
+      const e = map.get(m);
+      bal = inicio + e.profit;
+      return { month: m, inicio: inicio, profit_usd: redondo2(e.profit), total_trades: e.ops };
+    });
+  }
+
+  function monthlySeries() {
+    // Se calcula por cuenta con sus operaciones; con "Todas las cuentas" se suman
+    // el resultado y el capital inicial de cada cuenta por mes.
+    const cs = listaCuentas();
+    const sel = !state.account || state.account === "ALL" ? cs : cs.filter((c) => c.clave === state.account);
+    const agg = new Map();
+    let capitalTotal = 0;
+    for (const c of sel) {
+      const list = TRADES.filter((t) => String(t.account || "") === c.clave);
+      const serie = seriePorCuenta(c.clave, list, Number(c.base_capital || 1000));
+      if (serie.length) capitalTotal += serie[0].inicio;
+      for (const s of serie) {
+        const e = agg.get(s.month) || { month: s.month, inicio: 0, profit: 0, ops: 0 };
+        e.inicio += s.inicio;
+        e.profit += s.profit_usd;
+        e.ops += s.total_trades;
+        agg.set(s.month, e);
+      }
+    }
+
+    const series = [...agg.values()]
       .sort((a, b) => (a.month < b.month ? -1 : 1))
       .map((e) => ({
         month: e.month,
-        profit_usd: Math.round(e.profit_usd * 100) / 100,
-        total_trades: e.total_trades,
-        profit_pct: Math.round((e.profit_usd / base) * 10000) / 100,
-        deposit_usd: 0,
+        profit_usd: redondo2(e.profit),
+        total_trades: e.ops,
+        profit_pct: redondo2((e.profit / e.inicio) * 100),
+        deposit_usd: redondo2(e.inicio),
       }));
 
     const totalProfit = series.reduce((s, e) => s + e.profit_usd, 0);
-    return { series, total: Math.round((totalProfit / base) * 10000) / 100, deposits: 0 };
+    const total = capitalTotal ? redondo2((totalProfit / capitalTotal) * 100) : 0;
+    return { series, total: total, deposits: 0 };
   }
 
   function renderMonths() {
@@ -743,7 +786,7 @@
           " · " + (v >= 0 ? "+" : "") + v.toFixed(2) + "%" +
           " · " + usd(num(s.profit_usd)) +
           " · " + ops + " op" + (ops === 1 ? "" : "s") +
-          " · depósito " + usd(num(s.deposit_usd), 0);
+          " · capital inicial " + usd(num(s.deposit_usd), 0);
         return (
           '<div class="month-row ' + (ops === 0 ? "noops " : "") + (s.month === state.month ? "now" : "") +
           '" data-month="' + s.month + '" title="' + esc(title) + '">' +
