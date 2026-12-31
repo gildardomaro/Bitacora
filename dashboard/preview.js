@@ -684,7 +684,7 @@
 
   /* Capital inicial del mes cuando no se puede encadenar desde el mes anterior. */
   const CAPITAL_INICIAL_MES = {
-    PEPPERSTONE: { "2026-02": 100, "2026-05": 250, "2026-10": 3000 },
+    PEPPERSTONE: { "2026-02": 100, "2026-03": 92.28, "2026-04": 113.75, "2026-05": 250, "2026-06": 500, "2026-07": 1000, "2026-08": 1000, "2026-09": 2000, "2026-10": 3000 },
   };
   /* Meses que no se muestran para la cuenta (diciembre real: se operó solo la demo). */
   const MESES_OMITIDOS = {
